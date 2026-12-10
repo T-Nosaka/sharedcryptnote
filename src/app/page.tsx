@@ -78,6 +78,10 @@ export default function Home() {
     setGitStatusBehind(status.behind);
     setGitBranch(status.branch);
   });
+  const handleGitFetch = useHandleGitFetch(setLoading,setMessage, (gitinfostr:string) => {
+    if(gitinfostr)
+      handleGitStatus(gitinfostr);
+  });
 
   const handleRepoFilelist = useHandleRepofilelist(setFileList, setLoading, setMessage, async (gitinfostr) => {
     handleGitStatus(gitinfostr);
@@ -86,7 +90,7 @@ export default function Home() {
   });
   const handleRepolist = useHandleRepolist(setRepoList, setLoading, setMessage);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const handleRepolistOnes = useCallback<()=>Promise<void>>(handleRepolist, [session]);
+  const handleRepolistOnes = useCallback<()=>Promise<void>>(async () => { await handleRepolist(); }, [session]);
 
   const handleRepoSelect = useHandleRepoSelect(setselectRepo, setMessage, (gitinfostr,encoding) => {
     handleGitFetch(gitinfostr);
@@ -194,10 +198,6 @@ export default function Home() {
       if(selectRepo)
         handleGitStatus(selectRepo);
     }
-  });
-  const handleGitFetch = useHandleGitFetch(setLoading,setMessage, (gitinfostr:string) => {
-    if(gitinfostr)
-      handleGitStatus(gitinfostr);
   });
   const handleNewFile = useHandleFileNew(setMessage,setLoading,() => {
     setMessage('新規作成しました。');

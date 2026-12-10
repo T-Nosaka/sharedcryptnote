@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 
 import { Repo } from '../models/gitinfo';
 
@@ -35,9 +35,11 @@ export function FileEditContents({
  {
     const [isDirty, setIsDirty] = useState(false);
 
-    useEffect(() => {
+    const [prevEditingFilePath, setPrevEditingFilePath] = useState(editingFilePath);
+    if (prevEditingFilePath !== editingFilePath) {
+        setPrevEditingFilePath(editingFilePath);
         setIsDirty(false);
-    }, [editingFilePath]);
+    }
 
     const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
         setSelectedFileContent(e.target.value);
