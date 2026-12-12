@@ -280,6 +280,7 @@ export function FileListContents({
                               </button>
                               ):(null) }
 
+                          {/* rebase競合中は --ours=相手(upstream) / --theirs=自分(再生中のcommit) と通常のmergeと逆になる */}
                           { gitBranch == "(no" && entry.isDirectory == false && handleIsModify(gitStatusList,entry) ? (
                               <div>
                               <button className="ml-1 text-yellow-400 disabled:bg-gray-700 justify-end" 
@@ -412,7 +413,8 @@ export function FileListContents({
                                   </button>
                                   ):(null) }
 
-                              { gitBranch == "(no" && entry.isDirectory == false && handleIsModify(gitStatusList,entry) ? (
+                              {/* rebase競合中は --ours=相手(upstream) / --theirs=自分(再生中のcommit) と通常のmergeと逆になる */}
+                          { gitBranch == "(no" && entry.isDirectory == false && handleIsModify(gitStatusList,entry) ? (
                                   <div>
                                   <button className="ml-1 text-yellow-400 disabled:bg-gray-700 justify-end" 
                                           disabled={loading }
