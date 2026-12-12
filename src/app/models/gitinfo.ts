@@ -36,6 +36,30 @@ export class GitInfo {
 
     sshkey?:string = undefined;
 
+    /*
+     * リポジトリ単位の直列化ロック
+     * fetch/pull等が同時実行されるとFETCH_HEADが壊れるため、
+     * 同一リポジトリへの変更系操作は順番に実行する
+     */
+    private static repoLocks = new Map<string, Promise<unknown>>();
+
+    private static async withRepoLock<T>(key: string, fn: () => Promise<T>): Promise<T> {
+        const prev = GitInfo.repoLocks.get(key) ?? Promise.resolve();
+        let release!: () => void;
+        const current = new Promise<void>((resolve) => { release = resolve; });
+        const chained = prev.then(() => current);
+        GitInfo.repoLocks.set(key, chained);
+        await prev.catch(() => undefined);
+        try {
+            return await fn();
+        } finally {
+            release();
+            if (GitInfo.repoLocks.get(key) === chained) {
+                GitInfo.repoLocks.delete(key);
+            }
+        }
+    }
+
     // コンストラクタ
     constructor( name: string, path: string ) {
         this.name = name;
@@ -204,6 +228,10 @@ export class GitInfo {
      * Git Rebase continue
      */
     async RebaseContinue() : Promise<void> {
+        return GitInfo.withRepoLock(this.baseDir(), () => this.rebaseContinueImpl());
+    }
+
+    private async rebaseContinueImpl() : Promise<void> {
         try {
             const options: Partial<SimpleGitOptions> = {
                 baseDir: this.baseDir(),
@@ -222,6 +250,10 @@ export class GitInfo {
      * Git Reset
      */
     async ResetHard(): Promise<void> {
+        return GitInfo.withRepoLock(this.baseDir(), () => this.resetHardImpl());
+    }
+
+    private async resetHardImpl() : Promise<void> {
         try {
             const options: Partial<SimpleGitOptions> = {
                 baseDir: this.baseDir(),
@@ -240,6 +272,10 @@ export class GitInfo {
      * Git Reset
      */
     async FileReset( filepath: string ): Promise<void> {
+        return GitInfo.withRepoLock(this.baseDir(), () => this.fileResetImpl(filepath));
+    }
+
+    private async fileResetImpl( filepath: string ) : Promise<void> {
         try {
             const options: Partial<SimpleGitOptions> = {
                 baseDir: this.baseDir(),
@@ -261,6 +297,10 @@ export class GitInfo {
      * Git Commit
      */
     async Commit( commitmessage: string ): Promise<void> {
+        return GitInfo.withRepoLock(this.baseDir(), () => this.commitImpl(commitmessage));
+    }
+
+    private async commitImpl( commitmessage: string ) : Promise<void> {
         try {
             const options: Partial<SimpleGitOptions> = {
                 baseDir: this.baseDir(),
@@ -282,6 +322,10 @@ export class GitInfo {
      * Git Push
      */
     async Push(): Promise<void> {
+        return GitInfo.withRepoLock(this.baseDir(), () => this.pushImpl());
+    }
+
+    private async pushImpl() : Promise<void> {
         let sshkeyfile = undefined;
         try {
             const options: Partial<SimpleGitOptions> = {
@@ -317,6 +361,10 @@ export class GitInfo {
      * Git Pull
      */
     async Pull(): Promise<void> {
+        return GitInfo.withRepoLock(this.baseDir(), () => this.pullImpl());
+    }
+
+    private async pullImpl() : Promise<void> {
         let sshkeyfile = undefined;
         try {
             const options: Partial<SimpleGitOptions> = {
@@ -352,6 +400,10 @@ export class GitInfo {
      * Git Fetch
      */
     async Fetch(): Promise<void> {
+        return GitInfo.withRepoLock(this.baseDir(), () => this.fetchImpl());
+    }
+
+    private async fetchImpl() : Promise<void> {
         let sshkeyfile = undefined;
         try {
             const options: Partial<SimpleGitOptions> = {
@@ -387,6 +439,10 @@ export class GitInfo {
      * Git Add
      */
     async Add( filepath: string ): Promise<void> {
+        return GitInfo.withRepoLock(this.baseDir(), () => this.addImpl(filepath));
+    }
+
+    private async addImpl( filepath: string ) : Promise<void> {
         try {
             const options: Partial<SimpleGitOptions> = {
                 baseDir: this.baseDir(),
@@ -405,6 +461,10 @@ export class GitInfo {
      * Git Delete
      */
     async Delete( filepath: string ): Promise<void> {
+        return GitInfo.withRepoLock(this.baseDir(), () => this.deleteImpl(filepath));
+    }
+
+    private async deleteImpl( filepath: string ) : Promise<void> {
         try {
             const options: Partial<SimpleGitOptions> = {
                 baseDir: this.baseDir(),
@@ -422,6 +482,10 @@ export class GitInfo {
      * Git Checkout
      */
     async CheckoutHash(filepath: string, hash: string) : Promise<void> {
+        return GitInfo.withRepoLock(this.baseDir(), () => this.checkoutHashImpl(filepath, hash));
+    }
+
+    private async checkoutHashImpl(filepath: string, hash: string) : Promise<void> {
         try {
             const options: Partial<SimpleGitOptions> = {
                 baseDir: this.baseDir(),
@@ -439,6 +503,10 @@ export class GitInfo {
      * Git Checkout --ours
      */
     async CheckoutOurs( filepath: string ) : Promise<void> {
+        return GitInfo.withRepoLock(this.baseDir(), () => this.checkoutOursImpl(filepath));
+    }
+
+    private async checkoutOursImpl( filepath: string ) : Promise<void> {
         try {
             const options: Partial<SimpleGitOptions> = {
                 baseDir: this.baseDir(),
@@ -456,6 +524,10 @@ export class GitInfo {
      * Git Checkout --theirs
      */
     async CheckoutTheirs( filepath: string ) : Promise<void> {
+        return GitInfo.withRepoLock(this.baseDir(), () => this.checkoutTheirsImpl(filepath));
+    }
+
+    private async checkoutTheirsImpl( filepath: string ) : Promise<void> {
         try {
             const options: Partial<SimpleGitOptions> = {
                 baseDir: this.baseDir(),
