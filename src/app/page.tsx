@@ -6,6 +6,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useSession, signIn, signOut } from "next-auth/react";
 import { useHandleClone } from '@/hooks/handleClone';
 import { useHandleGitInit } from '@/hooks/handleGitInit';
+import { useHandleGitRemote } from '@/hooks/handleGitRemote';
 import { useHandleRepolist } from '@/hooks/handleRepolist';
 import { useHandleRepoSelect } from '@/hooks/handleRepoSelect';
 import { useHandleRepoExit } from '@/hooks/handleRepoExit';
@@ -63,6 +64,8 @@ export default function Home() {
   const [gitStatusAhead, setGitStatusAhead] = useState<number>(0);
   const [gitStatusBehind, setGitStatusBehind] = useState<number>(0);
   const [gitHasRemote, setGitHasRemote] = useState<boolean>(true);
+  const [gitRemoteUrl, setGitRemoteUrl] = useState<string>('');
+  const [gitHasUpstream, setGitHasUpstream] = useState<boolean>(true);
   const [localRepoName, setLocalRepoName] = useState<string>('');
   const [commitmessage, setCommitMessage] = useState<string>('');
   const [newFileName, setNewFileName] = useState<string>('');
@@ -80,6 +83,8 @@ export default function Home() {
     setGitStatusAhead(status.ahead);
     setGitStatusBehind(status.behind);
     setGitHasRemote(status.hasRemote ?? true);
+    setGitRemoteUrl(status.remoteUrl ?? '');
+    setGitHasUpstream(status.hasUpstream ?? true);
     setGitBranch(status.branch);
   });
   const handleGitFetch = useHandleGitFetch(setLoading,setMessage, (gitinfostr:string) => {
@@ -107,6 +112,12 @@ export default function Home() {
     setSshkey('');
     handleRepolist();
   } );
+  const handleGitRemote = useHandleGitRemote( setLoading, setMessage, () => {
+    // SSHキーを含む最新の gitinfostr を取り直す
+    if (repo) {
+      handleRepoSelect({ name: repo.name, isDirectory: true });
+    }
+  } );
   const handleGitInit = useHandleGitInit( setLoading, setMessage, () => {
     setLocalRepoName('');
     handleRepolist();
@@ -121,6 +132,8 @@ export default function Home() {
     setGitStatusAhead(0);
     setGitStatusBehind(0);
     setGitHasRemote(true);
+    setGitRemoteUrl('');
+    setGitHasUpstream(true);
     setGitBranch('');
     setEditingFilePath(undefined);
     setSelectedFileContent('');
@@ -199,13 +212,13 @@ export default function Home() {
   });
   const handleGitPull = useHandleGitPull(setLoading,setMessage, {
     onSuccess: () => {
-      if(selectRepo)
-        handleGitStatus(selectRepo);
       setMessage('プルしました。');
+      if(selectRepo)
+        handleRepoFilelist(selectRepo,currentPath);
     },
     onProbrem: () => {
       if(selectRepo)
-        handleGitStatus(selectRepo);
+        handleRepoFilelist(selectRepo,currentPath);
     }
   });
   const handleNewFile = useHandleFileNew(setMessage,setLoading,() => {
@@ -336,6 +349,7 @@ export default function Home() {
 
                     { /* リポジトリ状態 */}
                     <RepositoryState
+                      key={repo?.name ?? ''}
                       loading={loading}
                       repo={repo}
                       selectRepo={selectRepo}
@@ -343,6 +357,8 @@ export default function Home() {
                       gitStatusAhead={gitStatusAhead}
                       gitStatusBehind={gitStatusBehind}
                       gitHasRemote={gitHasRemote}
+                      gitRemoteUrl={gitRemoteUrl}
+                      gitHasUpstream={gitHasUpstream}
                       gitStatusList={gitStatusList}
                       commitmessage={commitmessage}
                       setCommitMessage={setCommitMessage}
@@ -352,6 +368,7 @@ export default function Home() {
                       handleGitPull={handleGitPull}
                       handleGitRebase={handleGitRebase}
                       handleGitLog={handleGitLog}
+                      handleGitRemote={handleGitRemote}
                       handleRepoExit={handleRepoExit}
                     />
 

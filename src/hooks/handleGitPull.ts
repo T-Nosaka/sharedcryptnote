@@ -21,9 +21,10 @@ export function useHandleGitPull(
       const data = await response.json();
       if (response.ok) {
         callbacks?.onSuccess?.();
-      } else
+      } else {
         callbacks?.onProbrem?.(response.status);
         setMessage(`Error: ${data.error}`);
+      }
     } catch (error) {
       setMessage('An unexpected error occurred.');
       console.error(error);

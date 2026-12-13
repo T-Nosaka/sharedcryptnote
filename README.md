@@ -23,11 +23,40 @@ Multi-Device Compatibility
 
 Compatible with the Android app SharedKeyMemo, enabling you to share and edit the same notes between your PC and smartphone.
 
-Local-Only Repositories
+Local Repositories and Remotes
 
 You can also create a repository locally on the server (git init) without an external Git host.
 A local-only repository lives only in the server volume, so backing up that volume is your responsibility,
 and it cannot be shared with the Android app.
+
+A local repository can be connected to a remote later from the repository screen
+(add / update / delete the `origin` remote, with an optional SSH key).
+The first push creates the branch on the remote and sets up tracking automatically.
+Removing the remote returns the repository to local-only.
+
+Local repositories are created with `main` as the initial branch, and the first push
+creates `main` on the remote. The remote is expected to be an empty repository:
+if it already has its own history, clone it instead of connecting a local repository to it.
+
+If you host the remote yourself, create a bare repository on the server first:
+
+```bash
+git init --bare -b main ~/gitfs/mynotes.git
+```
+
+Then add it as a remote with an SSH URL such as
+`user@your-server.example.com:gitfs/mynotes.git` (relative to the home directory)
+together with an SSH key whose public key is registered on that server.
+
+Note that a bare repository created without `-b main` keeps `master` as its HEAD.
+Pushing `main` to it works, but a plain `git clone` then checks out the nonexistent
+`master` branch and looks empty. SharedCryptNote detects this on clone and switches
+to the existing remote branch automatically. For other Git clients, point the bare
+repository's HEAD at the pushed branch:
+
+```bash
+git -C ~/gitfs/mynotes.git symbolic-ref HEAD refs/heads/main
+```
 
 Tech Stack
 Frontend: Next.js

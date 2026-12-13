@@ -25,6 +25,8 @@ export interface StatusReulst {
     ahead: number;
     behind: number;
     hasRemote: boolean;
+    remoteUrl: string;
+    hasUpstream: boolean;
 }
 
 /*
@@ -135,6 +137,11 @@ export class GitInfo {
             options.config = [
             `core.sshCommand=ssh -i ${sshkeyfile} -o StrictHostKeyChecking=no -F /dev/null`
             ];
+        } else {
+            // キーが無くてもホスト鍵確認のプロンプトで止まらないようにする
+            options.config = [
+            `core.sshCommand=ssh -o StrictHostKeyChecking=no -F /dev/null`
+            ];
         }
 
         try {
@@ -148,6 +155,7 @@ export class GitInfo {
             if( sshkey != undefined ) {
                 newinstance.sshkey = sshkey;
             }
+            await newinstance.fixCloneBranch();
             await newinstance.SetBasicConfig(email,username);
 
             return newinstance;
@@ -159,6 +167,41 @@ export class GitInfo {
             if( sshkeyfile != undefined ) {
                 GitInfo._deletesshkeyfile(sshkeyfile);
             }
+        }
+    }
+
+    /*
+     * clone直後のブランチ補正
+     * bareリポジトリのHEADが master のまま main がpushされている等、
+     * clone先のHEADブランチが存在しない場合は実在するリモートブランチへ切り替える
+     */
+    async fixCloneBranch() : Promise<void> {
+        try {
+            const git: SimpleGit = simpleGit({ baseDir: this.baseDir() });
+
+            // HEADにcommitがあれば通常のcloneなので何もしない
+            try {
+                await git.raw(['rev-parse', '--verify', 'HEAD']);
+                return;
+            } catch {
+                // 未誕生ブランチ。リモートブランチを探す
+            }
+
+            const branches = await git.branch(['-r']);
+            const remoteBranches = branches.all
+                .map(branch => branch.trim())
+                .filter(branch => branch.startsWith('origin/') && !branch.includes('->'))
+                .map(branch => branch.slice('origin/'.length));
+            if (remoteBranches.length === 0) {
+                // 空のリポジトリのclone。そのまま使う
+                return;
+            }
+
+            const target = ['main', 'master'].find(name => remoteBranches.includes(name))
+                ?? remoteBranches[0];
+            await git.checkout(['-b', target, `origin/${target}`]);
+        } catch (error) {
+            console.error('Error during fixCloneBranch:', error);
         }
     }
 
@@ -268,7 +311,7 @@ export class GitInfo {
      */
     async getChangedFiles() : Promise<StatusReulst> {
 
-        const result : StatusReulst = { changedFiles : [], branch: '', ahead: 0, behind: 0, hasRemote: false };
+        const result : StatusReulst = { changedFiles : [], branch: '', ahead: 0, behind: 0, hasRemote: false, remoteUrl: '', hasUpstream: false };
 
         try {
             const options: Partial<SimpleGitOptions> = {
@@ -291,8 +334,11 @@ export class GitInfo {
             // commit がまだ無いリポジトリでは branch() が空になるため status 側で補う
             result.branch = brresult.current || status.current || '';
             // ローカル専用リポジトリ判定
-            const remotes = await git.getRemotes();
+            const remotes = await git.getRemotes(true);
             result.hasRemote = remotes.length > 0;
+            const origin = remotes.find(remote => remote.name === 'origin') ?? remotes[0];
+            result.remoteUrl = origin?.refs.fetch ?? '';
+            result.hasUpstream = status.tracking != null;
 
             return result;
         } catch (err) {
@@ -408,6 +454,9 @@ export class GitInfo {
             const options: Partial<SimpleGitOptions> = {
                 baseDir: this.baseDir(),
                 unsafe: { allowUnsafeSshCommand: true },
+                timeout: {
+                    block: 20000,
+                },
             };
             // SSH鍵ファイル作成
             if (this.sshkey != undefined) {
@@ -416,6 +465,11 @@ export class GitInfo {
             if( sshkeyfile != undefined ) {
                 options.config = [
                 `core.sshCommand=ssh -i ${sshkeyfile} -o StrictHostKeyChecking=no -F /dev/null`
+                ];
+            } else {
+                // キーが無くてもホスト鍵確認のプロンプトで止まらないようにする
+                options.config = [
+                `core.sshCommand=ssh -o StrictHostKeyChecking=no -F /dev/null`
                 ];
             }
 
@@ -427,8 +481,18 @@ export class GitInfo {
                 throw new Error('リモートリポジトリが設定されていません（ローカル専用リポジトリ）');
             }
 
-            // git push を実行
-            await git.push();
+            // upstream が無い場合は初回 push として -u を付ける
+            const status = await git.status();
+            if (status.tracking == null) {
+                const branch = (await git.branch()).current || status.current;
+                if (!branch) {
+                    throw new Error('push するブランチがありません（先に commit して下さい）');
+                }
+                await git.push(['-u', 'origin', branch]);
+            } else {
+                // git push を実行
+                await git.push();
+            }
         } catch (error) {
             console.error('Error during git push:', error);
             throw error;
@@ -453,6 +517,9 @@ export class GitInfo {
             const options: Partial<SimpleGitOptions> = {
                 baseDir: this.baseDir(),
                 unsafe: { allowUnsafeSshCommand: true },
+                timeout: {
+                    block: 20000,
+                },
             };
             // SSH鍵ファイル作成
             if (this.sshkey != undefined) {
@@ -462,6 +529,11 @@ export class GitInfo {
                 options.config = [
                 `core.sshCommand=ssh -i ${sshkeyfile} -o StrictHostKeyChecking=no -F /dev/null`
                 ];
+            } else {
+                // キーが無くてもホスト鍵確認のプロンプトで止まらないようにする
+                options.config = [
+                `core.sshCommand=ssh -o StrictHostKeyChecking=no -F /dev/null`
+                ];
             }
 
             const git: SimpleGit = simpleGit(options);
@@ -470,6 +542,12 @@ export class GitInfo {
             const remotes = await git.getRemotes();
             if (remotes.length === 0) {
                 throw new Error('リモートリポジトリが設定されていません（ローカル専用リポジトリ）');
+            }
+
+            // upstream が無い場合は先に push が必要
+            const status = await git.status();
+            if (status.tracking == null) {
+                throw new Error('upstream が設定されていません。先に push して下さい（相手に履歴がある場合は clone を使って下さい）');
             }
 
             // git pull を実行
@@ -498,6 +576,9 @@ export class GitInfo {
             const options: Partial<SimpleGitOptions> = {
                 baseDir: this.baseDir(),
                 unsafe: { allowUnsafeSshCommand: true },
+                timeout: {
+                    block: 20000,
+                },
             };
             // SSH鍵ファイル作成
             if (this.sshkey != undefined) {
@@ -506,6 +587,11 @@ export class GitInfo {
             if( sshkeyfile != undefined ) {
                 options.config = [
                 `core.sshCommand=ssh -i ${sshkeyfile} -o StrictHostKeyChecking=no -F /dev/null`
+                ];
+            } else {
+                // キーが無くてもホスト鍵確認のプロンプトで止まらないようにする
+                options.config = [
+                `core.sshCommand=ssh -o StrictHostKeyChecking=no -F /dev/null`
                 ];
             }
 
@@ -634,6 +720,96 @@ export class GitInfo {
             console.error('Error during git checkout:', error);
             throw error;
         }
+    }
+
+    /*
+     * リモートURLの検証
+     * 引数注入と ext:: 等の危険なトランスポートを弾く
+     */
+    static validateRemoteUrl( url: string ) : string | null {
+        const trimmed = url.trim();
+        if (trimmed.length === 0) {
+            return 'リモートURLを入力して下さい';
+        }
+        if (trimmed.startsWith('-') || /[\s\u0000-\u001f]/.test(trimmed)) {
+            return 'そのリモートURLは使えません';
+        }
+        // https:// ssh:// git:// 形式、または git@github.com:user/repo.git 形式のみ許可
+        if (/^(https?|ssh|git):\/\/[^\s]+$/.test(trimmed)) {
+            return null;
+        }
+        if (/^[\w.-]+@[\w.-]+:[^\s]+$/.test(trimmed)) {
+            return null;
+        }
+        return 'リモートURLの形式が正しくありません';
+    }
+
+    /*
+     * リモート追加 (origin固定)
+     * 相手は空のリポジトリ前提。履歴がある相手へは clone を使う
+     */
+    async AddRemote( url: string, sshkey?: string ): Promise<void> {
+        return GitInfo.withRepoLock(this.baseDir(), () => this.addRemoteImpl(url, sshkey));
+    }
+
+    private async addRemoteImpl( url: string, sshkey?: string ) : Promise<void> {
+        const urlError = GitInfo.validateRemoteUrl(url);
+        if (urlError) {
+            throw new Error(urlError);
+        }
+        const git: SimpleGit = simpleGit({ baseDir: this.baseDir() });
+        const remotes = await git.getRemotes();
+        if (remotes.length > 0) {
+            throw new Error('既にリモートが設定されています');
+        }
+        await git.addRemote('origin', url.trim());
+        if (sshkey != undefined) {
+            this.sshkey = sshkey;
+        }
+    }
+
+    /*
+     * リモート修正 (URLとSSHキー)
+     * sshkey が空の場合は既存のキーを維持する
+     */
+    async UpdateRemote( url: string, sshkey?: string ): Promise<void> {
+        return GitInfo.withRepoLock(this.baseDir(), () => this.updateRemoteImpl(url, sshkey));
+    }
+
+    private async updateRemoteImpl( url: string, sshkey?: string ) : Promise<void> {
+        const urlError = GitInfo.validateRemoteUrl(url);
+        if (urlError) {
+            throw new Error(urlError);
+        }
+        const git: SimpleGit = simpleGit({ baseDir: this.baseDir() });
+        const remotes = await git.getRemotes();
+        if (!remotes.some(remote => remote.name === 'origin')) {
+            throw new Error('リモートが設定されていません');
+        }
+        await git.remote(['set-url', 'origin', url.trim()]);
+        if (sshkey != undefined && sshkey.length > 0) {
+            this.sshkey = sshkey;
+        }
+    }
+
+    /*
+     * リモート削除
+     * upstream と保存済みSSHキーも消してローカル専用に戻す
+     */
+    async DeleteRemote(): Promise<void> {
+        return GitInfo.withRepoLock(this.baseDir(), () => this.deleteRemoteImpl());
+    }
+
+    private async deleteRemoteImpl() : Promise<void> {
+        const git: SimpleGit = simpleGit({ baseDir: this.baseDir() });
+        const remotes = await git.getRemotes();
+        if (!remotes.some(remote => remote.name === 'origin')) {
+            throw new Error('リモートが設定されていません');
+        }
+        await git.removeRemote('origin');
+        // upstream 設定が残っていれば解除する（無ければエラーになるので無視）
+        await git.branch(['--unset-upstream']).catch(() => undefined);
+        this.sshkey = undefined;
     }
 
     /*
