@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useState, useEffect, useCallback } from 'react';
 import { useSession, signIn, signOut } from "next-auth/react";
 import { useHandleClone } from '@/hooks/handleClone';
+import { useHandleGitInit } from '@/hooks/handleGitInit';
 import { useHandleRepolist } from '@/hooks/handleRepolist';
 import { useHandleRepoSelect } from '@/hooks/handleRepoSelect';
 import { useHandleRepoExit } from '@/hooks/handleRepoExit';
@@ -61,6 +62,8 @@ export default function Home() {
   const [gitStatusList, setGitStatusList] = useState<{path:string,index:string,working_dir:string}[]>([]);
   const [gitStatusAhead, setGitStatusAhead] = useState<number>(0);
   const [gitStatusBehind, setGitStatusBehind] = useState<number>(0);
+  const [gitHasRemote, setGitHasRemote] = useState<boolean>(true);
+  const [localRepoName, setLocalRepoName] = useState<string>('');
   const [commitmessage, setCommitMessage] = useState<string>('');
   const [newFileName, setNewFileName] = useState<string>('');
   const [encFormat, setEncFormat] = useState<string|null>(null);
@@ -76,6 +79,7 @@ export default function Home() {
     setGitStatusList(status.changedFiles);
     setGitStatusAhead(status.ahead);
     setGitStatusBehind(status.behind);
+    setGitHasRemote(status.hasRemote ?? true);
     setGitBranch(status.branch);
   });
   const handleGitFetch = useHandleGitFetch(setLoading,setMessage, (gitinfostr:string) => {
@@ -103,6 +107,10 @@ export default function Home() {
     setSshkey('');
     handleRepolist();
   } );
+  const handleGitInit = useHandleGitInit( setLoading, setMessage, () => {
+    setLocalRepoName('');
+    handleRepolist();
+  } );
   const handleRepoExit = useHandleRepoExit( setselectRepo, setMessage, () => {
     setCurrentPath('.');
     setPassword('');
@@ -112,6 +120,7 @@ export default function Home() {
     setGitStatusList([]);
     setGitStatusAhead(0);
     setGitStatusBehind(0);
+    setGitHasRemote(true);
     setGitBranch('');
     setEditingFilePath(undefined);
     setSelectedFileContent('');
@@ -333,6 +342,7 @@ export default function Home() {
                       gitBranch={gitBranch}
                       gitStatusAhead={gitStatusAhead}
                       gitStatusBehind={gitStatusBehind}
+                      gitHasRemote={gitHasRemote}
                       gitStatusList={gitStatusList}
                       commitmessage={commitmessage}
                       setCommitMessage={setCommitMessage}
@@ -396,6 +406,9 @@ export default function Home() {
             handleRepoSelect={handleRepoSelect}
             handleRepoDelete={handleRepoDelete}
             handleClone={handleClone}
+            localRepoName={localRepoName}
+            setLocalRepoName={setLocalRepoName}
+            handleGitInit={handleGitInit}
           />
 
         )}

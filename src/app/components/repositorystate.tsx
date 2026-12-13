@@ -12,6 +12,7 @@ export function RepositoryState({
   gitBranch,
   gitStatusAhead,
   gitStatusBehind,
+  gitHasRemote,
   gitStatusList,
   commitmessage,
   setCommitMessage,
@@ -29,6 +30,7 @@ export function RepositoryState({
   gitBranch: string;
   gitStatusAhead: number;
   gitStatusBehind: number;
+  gitHasRemote: boolean;
   gitStatusList: { path: string; index: string, working_dir: string }[];
   commitmessage: string;
   setCommitMessage: (value: string) => void;
@@ -49,11 +51,15 @@ export function RepositoryState({
               </div>
               <p>{"ブランチ: "+gitBranch}</p>
               <p>{"同期状況: "}
+                {gitHasRemote ? (
                 <span className={(gitStatusAhead > 0 || gitStatusBehind > 0) ? "text-yellow-400 blinking-text" : ""}>
                   {gitStatusAhead > 0 && `${gitStatusAhead}進み `}
                   {gitStatusBehind > 0 && `${gitStatusBehind}遅れ`}
                   {(gitStatusAhead === 0 && gitStatusBehind === 0) && "同期済み"}
                 </span>
+                ) : (
+                <span>ローカル専用</span>
+                )}
               </p>
               {gitStatusList.length > 0 ? (
                 <div>
@@ -103,7 +109,7 @@ export function RepositoryState({
                     保存
                   </button>
                 </div>
-              ) : (
+              ) : gitHasRemote ? (
                 <div>
                 {/* PUSH */}
                   <button
@@ -122,7 +128,7 @@ export function RepositoryState({
                     ☁️➡︎📕
                   </button>
                 </div>
-              )}
+              ) : (null)}
 
               <button
                 onClick={()=>handleGitLog(selectRepo)}

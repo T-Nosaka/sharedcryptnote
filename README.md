@@ -23,6 +23,12 @@ Multi-Device Compatibility
 
 Compatible with the Android app SharedKeyMemo, enabling you to share and edit the same notes between your PC and smartphone.
 
+Local-Only Repositories
+
+You can also create a repository locally on the server (git init) without an external Git host.
+A local-only repository lives only in the server volume, so backing up that volume is your responsibility,
+and it cannot be shared with the Android app.
+
 Tech Stack
 Frontend: Next.js
 

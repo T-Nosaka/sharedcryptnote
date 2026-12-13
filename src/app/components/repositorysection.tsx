@@ -17,6 +17,9 @@ export function RepositorySection({
   handleRepoSelect,
   handleRepoDelete,
   handleClone,
+  localRepoName,
+  setLocalRepoName,
+  handleGitInit,
 }: {
   loading: boolean;
   repoList: { name: string; isDirectory: boolean }[];
@@ -29,6 +32,9 @@ export function RepositorySection({
   handleRepoSelect: (entry: { name: string; isDirectory: boolean }) => void;
   handleRepoDelete: (reponame: string) => void;
   handleClone: (repoUrl: string, name: string, sshkey: string) => void;
+  localRepoName: string;
+  setLocalRepoName: (value: string) => void;
+  handleGitInit: (name: string) => void;
 }) {
   return (
          
@@ -68,7 +74,7 @@ export function RepositorySection({
                     ))}
                   </ul>
                   ) : (
-                    <p className="text-gray-400">Git Clone して下さい</p>
+                    <p className="text-gray-400">Git Clone するか、ローカルで新規作成して下さい</p>
                   )}
               </div>
             </div>
@@ -109,6 +115,35 @@ export function RepositorySection({
                   className="w-full px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-500 disabled:cursor-not-allowed transition-colors"
                 >
                   {loading ? 'Cloning...' : 'Clone'}
+                </button>
+              </div>
+
+            </details>
+
+            <details className="w-full mb-4 border border-gray-700 rounded-lg" style={{maxWidth:600}}>
+              <summary className="cursor-pointer p-4 font-semibold text-blue-300 hover:bg-gray-800 rounded-t-lg">
+                ローカル新規作成
+              </summary>
+
+              <div className="flex flex-col items-center space-y-4 p-4 border-t border-gray-700">
+                <input
+                  type="text"
+                  value={localRepoName}
+                  onChange={(e) => setLocalRepoName(e.target.value)}
+                  placeholder="リポジリ名を入力"
+                  className="w-full p-2 border border-gray-600 rounded-md bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  disabled={loading}
+                />
+                <p className="text-gray-400 text-sm">
+                  外部リポジトリを使わず、このサーバー内だけで管理するリポジトリを作成します。
+                  データはサーバーのボリュームにのみ保存されるため、バックアップは別途必要です。
+                </p>
+                <button
+                  onClick={() => handleGitInit(localRepoName)}
+                  disabled={loading || !localRepoName}
+                  className="w-full px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-500 disabled:cursor-not-allowed transition-colors"
+                >
+                  {loading ? 'Creating...' : '新規作成'}
                 </button>
               </div>
 

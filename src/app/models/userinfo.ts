@@ -121,6 +121,24 @@ export class UserInfo {
     }
 
     /*
+     * Git ローカル新規作成
+     */
+    async gitinit(name:string): Promise<boolean> {
+        // 同名が既に登録されていたら作成しない
+        const jsondata = await this.loadinfo();
+        if (jsondata.repos.some(repo => repo.name === name.trim())) {
+            throw new Error('同名のリポジトリが既に存在します');
+        }
+
+        const result = await GitInfo.init( await this.gitBaseDir(), name, this.name, this.email);
+
+        //repoノード追加
+        await this.updateGitInfo( result );
+
+        return true;
+    }
+
+    /*
      * Git情報更新
      */
     async updateGitInfo( gitinfo:GitInfo ): Promise<void> {

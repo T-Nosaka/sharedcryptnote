@@ -24,6 +24,7 @@ export interface StatusReulst {
     branch: string;
     ahead: number;
     behind: number;
+    hasRemote: boolean;
 }
 
 /*
@@ -162,6 +163,78 @@ export class GitInfo {
     }
 
     /*
+     * リポジトリ名の検証
+     * パストラバーサルとファイルシステムで使えない文字を弾く
+     */
+    static validateRepoName( name: string ) : string | null {
+        const trimmed = name.trim();
+        if (trimmed.length === 0) {
+            return 'リポジトリ名を入力して下さい';
+        }
+        if (trimmed.length > 100) {
+            return 'リポジトリ名が長すぎます';
+        }
+        if (trimmed === '.' || trimmed === '..' || trimmed.startsWith('.') || trimmed.startsWith('-')) {
+            return 'そのリポジトリ名は使えません';
+        }
+        if (/[\/\\:*?"<>|\u0000-\u001f]/.test(trimmed)) {
+            return 'リポジトリ名に使えない文字が含まれています';
+        }
+        return null;
+    }
+
+    /*
+     * ローカル新規作成 (git init)
+     * リモートを持たないローカル専用リポジトリを作る
+     */
+    static async init( basepath: string, name:string, username:string, email:string ) : Promise<GitInfo> {
+        const nameError = GitInfo.validateRepoName(name);
+        if (nameError) {
+            throw new Error(nameError);
+        }
+        const trimmed = name.trim();
+
+        await fs.mkdir(basepath, { recursive: true });
+
+        const target = path.join(basepath, trimmed);
+        try {
+            await fs.access(target);
+            throw new Error('同名のリポジトリが既に存在します');
+        } catch (error) {
+            if (error instanceof Error && error.message.includes('既に存在')) {
+                throw error;
+            }
+            // 存在しない場合はそのまま作成へ進む
+        }
+
+        await fs.mkdir(target);
+        try {
+            const options: Partial<SimpleGitOptions> = {
+                baseDir: target,
+                binary: 'git',
+                maxConcurrentProcesses: 6,
+                timeout: {
+                    block: 20000,
+                },
+            };
+            const git: SimpleGit = simpleGit(options);
+
+            // 初期ブランチは main に固定する
+            await git.init(['-b', 'main']);
+
+            const newinstance = new GitInfo( trimmed, basepath );
+            await newinstance.SetBasicConfig(email,username);
+
+            return newinstance;
+        } catch (error) {
+            // 中途半端な状態を残さない
+            await fs.rm(target, { recursive: true, force: true }).catch(() => undefined);
+            console.error('Error during git init:', error);
+            throw error;
+        }
+    }
+
+    /*
      * ベースディレクトリ
      */
     baseDir(): string {
@@ -195,7 +268,7 @@ export class GitInfo {
      */
     async getChangedFiles() : Promise<StatusReulst> {
 
-        const result : StatusReulst = { changedFiles : [], branch: '', ahead: 0, behind: 0 };
+        const result : StatusReulst = { changedFiles : [], branch: '', ahead: 0, behind: 0, hasRemote: false };
 
         try {
             const options: Partial<SimpleGitOptions> = {
@@ -215,7 +288,11 @@ export class GitInfo {
             result.changedFiles = changedFiles;
             result.ahead = status.ahead;
             result.behind = status.behind;
-            result.branch = brresult.current;
+            // commit がまだ無いリポジトリでは branch() が空になるため status 側で補う
+            result.branch = brresult.current || status.current || '';
+            // ローカル専用リポジトリ判定
+            const remotes = await git.getRemotes();
+            result.hasRemote = remotes.length > 0;
 
             return result;
         } catch (err) {
@@ -344,6 +421,12 @@ export class GitInfo {
 
             const git: SimpleGit = simpleGit(options);
 
+            // ローカル専用リポジトリでは push できない
+            const remotes = await git.getRemotes();
+            if (remotes.length === 0) {
+                throw new Error('リモートリポジトリが設定されていません（ローカル専用リポジトリ）');
+            }
+
             // git push を実行
             await git.push();
         } catch (error) {
@@ -383,6 +466,12 @@ export class GitInfo {
 
             const git: SimpleGit = simpleGit(options);
 
+            // ローカル専用リポジトリでは pull できない
+            const remotes = await git.getRemotes();
+            if (remotes.length === 0) {
+                throw new Error('リモートリポジトリが設定されていません（ローカル専用リポジトリ）');
+            }
+
             // git pull を実行
             await git.pull();
         } catch (error) {
@@ -421,6 +510,12 @@ export class GitInfo {
             }
 
             const git: SimpleGit = simpleGit(options);
+
+            // ローカル専用リポジトリでは fetch する相手がいないので何もしない
+            const remotes = await git.getRemotes();
+            if (remotes.length === 0) {
+                return;
+            }
 
             // git fetch を実行
             await git.fetch();
@@ -551,6 +646,13 @@ export class GitInfo {
             };
             const git: SimpleGit = simpleGit(options);
 
+            // commit がまだ無いリポジトリでは履歴は空
+            try {
+                await git.raw(['rev-parse', '--verify', 'HEAD']);
+            } catch {
+                return [];
+            }
+
             const result = await git.log({maxCount: 100});
             return result.all
 
@@ -570,7 +672,13 @@ export class GitInfo {
             };
             const git: SimpleGit = simpleGit(options);
 
-            return await git.diffSummary([`${hash}^`, hash]);
+            try {
+                return await git.diffSummary([`${hash}^`, hash]);
+            } catch {
+                // 親が無い root commit は空ツリーと比較する
+                const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
+                return await git.diffSummary([EMPTY_TREE, hash]);
+            }
         } catch (error) {
             console.error('Error during git logdetail:', error);
             throw error;
@@ -586,6 +694,13 @@ export class GitInfo {
                 baseDir: this.baseDir(),
             };
             const git: SimpleGit = simpleGit(options);
+
+            // commit がまだ無いリポジトリでは履歴は空
+            try {
+                await git.raw(['rev-parse', '--verify', 'HEAD']);
+            } catch {
+                return [];
+            }
 
             const result = await git.log({file:filepath,maxCount: 100});
             return result.all
