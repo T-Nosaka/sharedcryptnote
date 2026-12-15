@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@noble/hashes": "^2.5.0",
     "encoding-japanese": "^2.2.0",
     "next": "^16.5.1",
     "next-auth": "^4.24.11",

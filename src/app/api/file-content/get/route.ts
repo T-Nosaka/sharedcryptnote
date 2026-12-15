@@ -7,19 +7,18 @@ import path from "path";
 import fs from 'fs/promises';
 import { DEFAULTENCODE, encryptExtensions } from "@/app/utils/constants";
 import * as fsa from 'fs';
-import { TomboCrypt } from "../tombo_crypto";
-import { SncCrypt, isSnc1Data } from "../snc_crypto";
-import { isAsciiPassword, getPasswordMinLength } from "@/app/utils/constants";
 
 /**
  * ファイルの内容を読み込む
+ * .chi は暗号文のまま base64 で返す（復号はブラウザ側 = E2EE）。
+ * raw 指定時は拡張子によらず生バイト列を base64 で返す。
  * @param req NextRequestオブジェクト
  * @returns ファイルの内容またはエラーレスポンス
  */
 export async function POST(req: NextRequest) {
   try {
 
-    const { gitinfostr, fileEncoding, relativeFilePath, fileExtension, password } = await req.json(); // encodingも取得
+    const { gitinfostr, fileEncoding, relativeFilePath, fileExtension, raw } = await req.json();
 
     const session = await getServerSession(authOptions);
 
@@ -56,63 +55,26 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Path is not a file' }, { status: 400 });
     }
 
-    if (fileExtension && encryptExtensions.includes((fileExtension as string).toLowerCase())) {
-      const minPw = getPasswordMinLength();
-      if (!password || (password as string).length < minPw) {
-        return NextResponse.json({ error: `password is required. need password length ${minPw} characters or more.` }, { status: 400 });
-      }
-      if (typeof password !== 'string' || !isAsciiPassword(password)) {
-        return NextResponse.json({ error: `password must be ASCII printable characters (${minPw} or more).` }, { status: 400 });
-      }
+    const isEncrypted = !!(fileExtension && encryptExtensions.includes((fileExtension as string).toLowerCase()));
+    if (raw || isEncrypted) {
+      // 暗号文（または生バイト列）をそのまま返す。パスワードは受け取らない。
+      const bytes = fsa.readFileSync(absoluteFilePath);
+      return NextResponse.json({ contentBase64: bytes.toString('base64') });
     }
 
+    // 指定された文字コードでファイルの内容を読み込む
     let content = ""
-    let enc: 'snc1' | 'bf01' | null = null
-    if (fileExtension && encryptExtensions.includes(fileExtension.toLowerCase())) {
-      // SNC1 / BF01 auto-detect (Phase1: magic-based)
-      const encrypted = fsa.readFileSync(absoluteFilePath);
-      const rawEnc = new Uint8Array(encrypted);
-
-      let decrypted: Uint8Array | null = null;
-      if (isSnc1Data(rawEnc)) {
-        const pwBytes = new TextEncoder().encode(password);
-        decrypted = SncCrypt.decrypt(pwBytes, rawEnc);
-        enc = 'snc1';
-      } else {
-        const crypto = new TomboCrypt();
-        const psword = new TextEncoder().encode(password);
-        const passcode = TomboCrypt.passcode(psword);
-        decrypted = await crypto.decode(passcode, encrypted);
-        enc = 'bf01';
-      }
-      if (decrypted) {
-        // 指定された文字コードでファイルの内容を読み込む
-        if (fileEncoding == DEFAULTENCODE) {
-            content = new TextDecoder().decode(decrypted);
-        } else {
-            content = new TextDecoder(fileEncoding).decode(decrypted);
-        }
-      } else {
-        return NextResponse.json({ error: 'Failed to decrypt file' }, { status: 400 });
-      }
-
+    if (fileEncoding == DEFAULTENCODE) {
+        content = await fs.readFile(absoluteFilePath, { encoding: fileEncoding as BufferEncoding });
     } else {
-      // 指定された文字コードでファイルの内容を読み込む
-      if (fileEncoding == DEFAULTENCODE) {
-          content = await fs.readFile(absoluteFilePath, { encoding: fileEncoding as BufferEncoding });
-      } else {
-          const buffer = fsa.readFileSync(absoluteFilePath);
-          const uint8Array = new Uint8Array(buffer);
-          content = new TextDecoder(fileEncoding).decode(uint8Array);
-      }
+        const buffer = fsa.readFileSync(absoluteFilePath);
+        const uint8Array = new Uint8Array(buffer);
+        content = new TextDecoder(fileEncoding).decode(uint8Array);
     }
 
-    return NextResponse.json({ content, enc });
+    return NextResponse.json({ content });
   } catch (error ) {
     console.error('Error reading file:', error);
     return NextResponse.json({ error: 'Failed to read file content' }, { status: 500 });
   }
 }
-
-
-

@@ -8,7 +8,6 @@ type u32 = number;
 type byte = number;
 
 import { MD5 } from './md5';
-import { randomBytes, timingSafeEqual } from 'node:crypto';
 
 interface BlowfishContext {
   s0: u32[];
@@ -509,7 +508,7 @@ export class TomboCrypt {
     const pBuf = output.subarray(8);
     
     // Random padding (Phase0: CSPRNG)
-    pBuf.set(randomBytes(8), 0);
+    pBuf.set(crypto.getRandomValues(new Uint8Array(8)), 0);
     
     // MD5 hash of input data
     const md5Hash = MD5.getMD5Sum(input);
@@ -588,10 +587,11 @@ export class TomboCrypt {
     const storedHash = output.subarray(8, 24);
     const computedHash = MD5.getMD5Sum(outputData);
 
-    if (
-      storedHash.length !== computedHash.length ||
-      !timingSafeEqual(Buffer.from(storedHash), Buffer.from(computedHash))
-    ) {
+    let hashDiff = storedHash.length ^ computedHash.length;
+    for (let i = 0; i < Math.min(storedHash.length, computedHash.length); i++) {
+      hashDiff |= storedHash[i] ^ computedHash[i];
+    }
+    if (hashDiff !== 0) {
       return null; // Invalid hash
     }
 

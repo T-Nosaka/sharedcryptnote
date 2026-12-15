@@ -126,7 +126,21 @@ npm run build
 
 Note: `allowusers.json` in this repository is only a dummy sample (contains `your-email@gmail.com`). Replace it with your real address before use. If you do not want to push real addresses to Git, consider adding it to `.gitignore` or deploying it only on the server.
 
-## Encryption (.chi: SNC1 / BF01 dual-format)
+## Encryption (.chi: SNC1 / BF01 dual-format, end-to-end)
+
+Encryption and decryption happen **in the browser** (end-to-end encryption):
+the password and plaintext never leave the client, and the server only
+stores/transfers ciphertext (base64) plus git data. SNC1 uses WebCrypto
+AES-256-GCM with scrypt from `@noble/hashes` (WebCrypto has no scrypt);
+BF01 uses the bundled pure-TypeScript Blowfish implementation.
+The file formats are unchanged, so existing files and the Android app
+(SharedKeyMemo) remain compatible.
+
+Note the inherent limit of web E2EE: the JavaScript itself is served by the
+server, so a malicious server could serve tampered code. What E2EE does
+protect against is server compromise / logs / memory disclosure revealing
+passwords or plaintext. File names, sizes, git history, and the SSH keys in
+`info.json` remain visible to the server.
 
 `.chi` keeps its extension; the format is detected by the first 4 bytes (magic).
 
@@ -145,7 +159,7 @@ magic "SNC1" 4B | ver 0x01 1B | kdfId 0x01=scrypt 1B
 - Header is 46B total and is used as AAD for AES-256-GCM.
 - Key: `scrypt(password, salt, N=16384, r=8, p=1, 32B, maxmem 32MB)` -> `AES-256-GCM` (256-bit key, 96-bit nonce).
 - Plaintext is the raw file bytes, same as the BF01 path.
-- `salt` / `nonce` use `randomBytes` (CSPRNG), so the same plaintext encrypts differently each time.
+- `salt` / `nonce` use `crypto.getRandomValues` (CSPRNG), so the same plaintext encrypts differently each time.
 - Tampering with the header, body, or tag fails decryption (returns invalid-password).
 
 ### BF01 legacy (Tombo compatible)
@@ -153,38 +167,43 @@ magic "SNC1" 4B | ver 0x01 1B | kdfId 0x01=scrypt 1B
 Blowfish-CBC with fixed IV `BLOWFISH`, MD5-based key (`MD5(password)`), MD5-embedded integrity check.
 Hardened in Phase0 (still legacy, use SNC1 for new files):
 
-- Random padding now uses `randomBytes(8)` (was `Math.random()`).
-- MD5 comparison uses `timingSafeEqual` (was non-constant-time compare).
+- Random padding uses `crypto.getRandomValues` (was `Math.random()`).
+- MD5 comparison is constant-time (was non-constant-time compare).
 - Use `bf01` writes only when Android SharedKeyMemo / Tombo compatibility is required.
 
 ### Write mode
 
-Default write mode is `CRYPTO_DEFAULT_MODE` (`snc1` | `bf01`, default `snc1`).
-Per-request `mode` (`encrypt` / `put`) overrides it. Invalid values fall back to `snc1`.
+Default write mode is `NEXT_PUBLIC_CRYPTO_DEFAULT_MODE` (`snc1` | `bf01`,
+default `snc1`), read by the browser bundle at build time.
+Invalid values fall back to `snc1`.
 
 ```bash
-# Add to .env.local (default is snc1 when unset)
-CRYPTO_DEFAULT_MODE=snc1
+# Add to .env.local (default is snc1 when unset; rebuild after changing)
+NEXT_PUBLIC_CRYPTO_DEFAULT_MODE=snc1
 ```
 
-### Password policy (all 4 routes, encryption and decryption)
+### Password policy (enforced in the browser)
 
-- Minimum length via env: `CRYPTO_PASSWORD_MIN_LENGTH` (server, runtime) and `NEXT_PUBLIC_CRYPTO_PASSWORD_MIN_LENGTH` (browser, build time). Set both to the same value.
+- Minimum length via env: `NEXT_PUBLIC_CRYPTO_PASSWORD_MIN_LENGTH` (browser, build time).
 - Hard floor 4, default 8, cap 64. Out-of-range or invalid values fall back (`<4` -> `4`, `>64` -> `64`, unparsable -> `8`).
-- Example: existing 4-char passwords keep working with `CRYPTO_PASSWORD_MIN_LENGTH=4` + `NEXT_PUBLIC_CRYPTO_PASSWORD_MIN_LENGTH=4` (dev `.env.local` is set this way). New deployments should use `8` or higher.
+- Example: existing 4-char passwords keep working with `NEXT_PUBLIC_CRYPTO_PASSWORD_MIN_LENGTH=4`. New deployments should use `8` or higher.
 - NOTE: changing `NEXT_PUBLIC_*` requires `npm run build` (it is inlined at build time).
-- Printable ASCII only: `^[\x20-\x7E]*$`. Full-width / non-ASCII (e.g. JA chars, e-acute) is rejected with 400.
+- Printable ASCII only: `^[\x20-\x7E]*$`. Full-width / non-ASCII (e.g. JA chars, e-acute) is rejected in the browser.
 - UI (`filelistcontents.tsx`) enforces the same minimum via `getPasswordMinLength()`.
 
 ### API
 
-- `POST /api/file-content/encrypt`, `PUT /api/file-content/put`: accept optional `mode: "snc1" | "bf01"`, respond with `mode` actually used.
-- `POST /api/file-content/get`, `POST /api/file-content/decrypt`: auto-detect by magic, respond with `enc: "snc1" | "bf01" | null`. Old clients ignore the extra field, so this is backward compatible.
+- `POST /api/file-content/get`: for `.chi` (or `raw: true`) returns the raw
+  bytes as `contentBase64`; the browser decrypts. No password is accepted.
+- `POST /api/file-content/put`: for `.chi` (or `raw: true`) accepts
+  `contentBase64` (ciphertext encrypted in the browser) and writes it as-is.
+- Encrypt/decrypt conversion (.txt <-> .chi) is composed client-side from
+  raw get/put/delete; there are no server-side encrypt/decrypt endpoints.
 
 ### UI
 
 - `.chi` editor header (`fileedit.tsx`) shows a badge only for encrypted files: green `SNC1` for new files, amber `BF01 (legacy)` for old files.
-- Implementation note: `src/app/api/file-content/snc_crypto.ts` is server-only (`node:crypto`). Shared settings (`SncWriteMode` / `getDefaultWriteMode` / `resolveWriteMode` / `isAsciiPassword`) live in `src/app/utils/constants.ts`.
+- Implementation: `src/app/lib/clientcrypto.ts` (browser-only) plus `src/app/lib/tombo_crypto.ts` / `md5.ts`. Shared settings (`SncWriteMode` / `getDefaultWriteMode` / `isAsciiPassword` / `getPasswordMinLength`) live in `src/app/utils/constants.ts`.
 
 ## Docker
 

@@ -33,12 +33,15 @@ export type SncWriteMode = 'snc1' | 'bf01';
 
 // Default write mode for .chi, configurable via env (snc1 | bf01).
 export function getDefaultWriteMode(): SncWriteMode {
-  const raw = (typeof process !== 'undefined' ? (process.env.CRYPTO_DEFAULT_MODE || 'snc1') : 'snc1');
+  // Browser bundle only sees NEXT_PUBLIC_* (inlined at build time).
+  const raw = (typeof process !== 'undefined'
+    ? (process.env.NEXT_PUBLIC_CRYPTO_DEFAULT_MODE || process.env.CRYPTO_DEFAULT_MODE || 'snc1')
+    : 'snc1');
   const v = raw.trim().toLowerCase();
   return v === 'bf01' ? 'bf01' : 'snc1';
 }
 
-// Per-request override (encrypt/put accept optional mode), falls back to env default.
+// Per-call override (client encrypt accepts optional mode), falls back to env default.
 export function resolveWriteMode(mode: unknown): SncWriteMode {
   if (typeof mode === 'string') {
     const v = mode.trim().toLowerCase();

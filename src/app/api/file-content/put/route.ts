@@ -6,22 +6,22 @@ import path from "path";
 import { UserInfo } from "@/app/models/userinfo";
 import fs from 'fs/promises';
 import { DEFAULTENCODE, encryptExtensions } from "@/app/utils/constants";
-import { TomboCrypt } from "../tombo_crypto";
-import { SncCrypt } from "../snc_crypto";
-import { resolveWriteMode, isAsciiPassword, getPasswordMinLength } from "@/app/utils/constants";
 import * as Encoding from 'encoding-japanese';
 import * as fsa from 'fs';
 
 /**
  * ファイルの内容を保存する
+ * .chi はブラウザ側で暗号化済みの暗号文を base64 で受け取り、そのまま書く
+ * （E2EE。パスワードも平文もサーバーに来ない）。
+ * raw 指定時は拡張子によらず base64 の生バイト列をそのまま書く。
  * @param req NextRequestオブジェクト (bodyにfilePathとcontent、encodingを含む)
  * @returns 成功メッセージまたはエラーレスポンス
  */
 export async function POST(req: NextRequest) {
   try {
-    const { gitinfostr: gitinfostr, fileEncoding, editingFilePath, fileExtension, content, password, mode } = await req.json();
+    const { gitinfostr: gitinfostr, fileEncoding, editingFilePath, fileExtension, content, contentBase64, raw } = await req.json();
 
-    if (!editingFilePath || typeof content === 'undefined') {
+    if (!editingFilePath || (typeof content === 'undefined' && typeof contentBase64 === 'undefined')) {
       return NextResponse.json({ error: 'File path and content are required' }, { status: 400 });
     }
 
@@ -62,56 +62,25 @@ export async function POST(req: NextRequest) {
       await fs.mkdir(dir, { recursive: true });
     }
 
-    if (fileExtension && encryptExtensions.includes((fileExtension as string).toLowerCase())) {
-      const minPw = getPasswordMinLength();
-      if (!password || (password as string).length < minPw) {
-        return NextResponse.json({ error: `password is required. need password length ${minPw} characters or more.` }, { status: 400 });
+    const isEncrypted = !!(fileExtension && encryptExtensions.includes((fileExtension as string).toLowerCase()));
+    if (raw || isEncrypted) {
+      if (typeof contentBase64 !== 'string') {
+        return NextResponse.json({ error: 'contentBase64 is required for encrypted files' }, { status: 400 });
       }
-      if (typeof password !== 'string' || !isAsciiPassword(password)) {
-        return NextResponse.json({ error: `password must be ASCII printable characters (${minPw} or more).` }, { status: 400 });
-      }
-    }
-    const writeMode = resolveWriteMode(mode);
-
-    if (fileExtension && encryptExtensions.includes(fileExtension.toLowerCase())) {
-      //暗号 (Phase1: SNC1 default, BF01 fallback)
+      fsa.writeFileSync(absoluteFilePath, Buffer.from(contentBase64, 'base64'));
+    } else if (fileEncoding == DEFAULTENCODE) {
+      await fs.writeFile(absoluteFilePath, content, { encoding: (fileEncoding || DEFAULTENCODE) as BufferEncoding });
+    } else {
       const unicodeArray = Encoding.stringToCode(content);
-      // UnicodeからShift_JISに変換
-      const strArray = Encoding.convert(unicodeArray, {
+      const sjisArray = Encoding.convert(unicodeArray, {
         to: fileEncoding,
         from: 'UNICODE'
       });
-      const strcontent = new Uint8Array(strArray);
-
-      let crypted: Uint8Array;
-      if (writeMode === 'bf01') {
-        const crypto = new TomboCrypt();
-        const psword = new TextEncoder().encode(password);
-        const passcode = TomboCrypt.passcode(psword);
-        crypted = await crypto.encode(passcode, strcontent);
-      } else {
-        const pwBytes = new TextEncoder().encode(password);
-        crypted = SncCrypt.encrypt(pwBytes, strcontent);
-      }
-      fsa.writeFileSync(absoluteFilePath,crypted)
-    } else {
-
-      // 指定された文字コードでファイルの内容を書き込む
-      if (fileEncoding == DEFAULTENCODE) {
-        await fs.writeFile(absoluteFilePath, content, { encoding: (fileEncoding || DEFAULTENCODE) as BufferEncoding });
-      } else {
-        const unicodeArray = Encoding.stringToCode(content);
-        // UnicodeからShift_JISに変換
-        const sjisArray = Encoding.convert(unicodeArray, {
-          to: fileEncoding,
-          from: 'UNICODE'
-        });
-        const strcontent = new Uint8Array(sjisArray);
-        fsa.writeFileSync(absoluteFilePath,strcontent)
-      }
+      const strcontent = new Uint8Array(sjisArray);
+      fsa.writeFileSync(absoluteFilePath, strcontent);
     }
 
-    return NextResponse.json({ message: 'File saved successfully!', mode: writeMode });
+    return NextResponse.json({ message: 'File saved successfully!' });
   } catch (error) {
     console.error('Error writing file:', error);
     return NextResponse.json({ error: 'Failed to save file content' }, { status: 500 });
