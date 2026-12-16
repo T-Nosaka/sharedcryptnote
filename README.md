@@ -205,6 +205,15 @@ NEXT_PUBLIC_CRYPTO_DEFAULT_MODE=snc1
 - `.chi` editor header (`fileedit.tsx`) shows a badge only for encrypted files: green `SNC1` for new files, amber `BF01 (legacy)` for old files.
 - Implementation: `src/app/lib/clientcrypto.ts` (browser-only) plus `src/app/lib/tombo_crypto.ts` / `md5.ts`. Shared settings (`SncWriteMode` / `getDefaultWriteMode` / `isAsciiPassword` / `getPasswordMinLength`) live in `src/app/utils/constants.ts`.
 
+## Internationalization (ja / en)
+
+The UI is localized with [next-intl](https://next-intl.dev/) in Japanese and
+English. Use the language selector in the header to switch; the choice is
+stored in a `locale` cookie. On first visit the locale comes from the
+browser language (Japanese -> `ja`, anything else -> `en`). Message catalogs
+live in `messages/ja.json` and `messages/en.json`; add a locale by adding a
+catalog and extending `src/i18n/config.ts`.
+
 ## Docker
 
 It's easy to build with Docker.

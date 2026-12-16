@@ -1,4 +1,6 @@
 
+import { useTranslations } from 'next-intl';
+
 /*
  * Git Reset
  */
@@ -6,8 +8,9 @@ export function useHandleGitReset(
   setLoading: ( status:boolean) => void, 
   setMessage: (str: string) => void,
   callback?: () => void  ) {
+  const t = useTranslations('confirm');
   return async ( gitinfostr:string ) => {
-    if (!window.confirm(`'変更を破棄しますか？`)) {
+    if (!window.confirm(t('discardChanges'))) {
       return;
     }
     setLoading(true);

@@ -42,9 +42,12 @@ import { useHandleGitLogDetail } from '@/hooks/handleGitLogDetail';
 import { FileListContents } from './components/filelistcontents';
 import { FileEditContents } from './components/fileedit';
 import { useHandleRepofilesearch } from '@/hooks/handleRepoFileSearch';
+import { useTranslations } from 'next-intl';
 
 
 export default function Home() {
+  const t = useTranslations('messages');
+  const tCommon = useTranslations('common');
   const { data: session, status } = useSession();
   const [repoUrl, setRepoUrl] = useState<string>('');
   const [repoName, setRepoName] = useState<string>('');
@@ -161,7 +164,7 @@ export default function Home() {
       }
 
     } else {
-      setMessage(`Error: ${fileExtension} ファイルは編集できません。`);
+      setMessage(t('notEditable', { ext: fileExtension ?? '' }));
       setEditingFilePath(undefined);
       return;
     }
@@ -176,7 +179,7 @@ export default function Home() {
     setEditingFilePath(undefined);
     setSelectedFileContent('');
     setEncFormat(null);
-    setMessage('保存しました。');
+    setMessage(t('saved'));
     if(selectRepo)
       handleGitStatus(selectRepo);
   });
@@ -184,35 +187,35 @@ export default function Home() {
     setEditingFilePath(undefined);
     setSelectedFileContent('');
     setEncFormat(null);
-    setMessage('編集をキャンセルしました。');
+    setMessage(t('editCancelled'));
   };
   const handleSetEncode = useHandleSetEncode(setMessage,(encoding) => {
     setFileEncoding(encoding);
   });
   const handleGitReset = useHandleGitReset(setLoading,setMessage, () => {
-    setMessage('リセットしました。');
+    setMessage(t('reset'));
     if(selectRepo)
       handleRepoFilelist(selectRepo,currentPath);
   } );
   const handleGitRebase = useHandleGitRebase(setLoading,setMessage, () => {
-    setMessage('リベースしました。');
+    setMessage(t('rebased'));
     if(selectRepo)
       handleRepoFilelist(selectRepo,currentPath);
   } );
   const handleGitCommit = useHandleGitCommit(setLoading,setMessage, () => {
-    setMessage('コミットしました。');
+    setMessage(t('committed'));
     setCommitMessage('');    
     if(selectRepo)
       handleGitStatus(selectRepo);
   });
   const handleGitPush = useHandleGitPush(setLoading,setMessage, () => {
-    setMessage('プッシュしました。');
+    setMessage(t('pushed'));
     if(selectRepo)
       handleGitStatus(selectRepo);
   });
   const handleGitPull = useHandleGitPull(setLoading,setMessage, {
     onSuccess: () => {
-      setMessage('プルしました。');
+      setMessage(t('pulled'));
       if(selectRepo)
         handleRepoFilelist(selectRepo,currentPath);
     },
@@ -222,41 +225,41 @@ export default function Home() {
     }
   });
   const handleNewFile = useHandleFileNew(setMessage,setLoading,() => {
-    setMessage('新規作成しました。');
+    setMessage(t('created'));
     if(selectRepo) {
       handleRepoFilelist(selectRepo,currentPath);
       setNewFileName('');
     }
   });
   const handleEncrypt = useHandleFileEncrypt(setMessage,setLoading,() => {
-    setMessage('暗号化しました。');
+    setMessage(t('encrypted'));
     if(selectRepo) {
       handleRepoFilelist(selectRepo,currentPath);
     }
   });
   const handleDecrypt = useHandleFileDecrypt(setMessage,setLoading,() => {
-    setMessage('復号化しました。');
+    setMessage(t('decrypted'));
     if(selectRepo) {
       handleRepoFilelist(selectRepo,currentPath);
     }
   });
   const handleFileDelete = useHandleFileDelete(setMessage, setLoading, () => {
-    setMessage('削除しました。');
+    setMessage(t('deleted'));
     if(selectRepo) {
       handleRepoFilelist(selectRepo, currentPath);
     }
   });
   const handleFileReset = useHandleFileReset(setMessage, setLoading, () => {
-    setMessage('戻しました。');
+    setMessage(t('restored'));
     if(selectRepo) {
       handleRepoFilelist(selectRepo, currentPath);
     }
   });
   const handleGitCheckoutFile = useHandleGitCheckoutFile( setMessage, setLoading, () => {
-    setMessage('checkoutしました。');
+    setMessage(t('checkedOut'));
   });
   const handleGitCheckoutHashFile = useHandleGitCheckoutHashFile( setMessage, setLoading, () => {
-    setMessage('checkoutしました。');
+    setMessage(t('checkedOut'));
     if(selectRepo) {
       handleRepoFilelist(selectRepo, currentPath);
     }
@@ -288,7 +291,7 @@ export default function Home() {
             className="flex items-center justify-center px-4 py-2 border border-gray-600 rounded-md shadow-sm text-sm font-medium text-white bg-gray-800 hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900 focus:ring-blue-500"
           >
             <Image src="/signout.svg" alt="Sign out" width={20} height={20} className="mr-2" />
-            <span>exit</span>
+            <span>{tCommon('signOut')}</span>
           </button>
         </div>
 
@@ -436,7 +439,7 @@ export default function Home() {
   if (status === 'loading') {
     return (
       <AppContents>
-        <div>Loading...</div>
+        <div>{tCommon('loading')}</div>
       </AppContents>
     );
   }
@@ -454,7 +457,7 @@ export default function Home() {
           <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"></path>
           <path fill="none" d="M0 0h48v48H0z"></path>
         </svg>
-        <span>Googleでサインイン</span>
+        <span>{tCommon('signInWithGoogle')}</span>
       </button>
     </AppContents>
   );

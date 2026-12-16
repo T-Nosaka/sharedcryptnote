@@ -212,16 +212,16 @@ export class GitInfo {
     static validateRepoName( name: string ) : string | null {
         const trimmed = name.trim();
         if (trimmed.length === 0) {
-            return 'リポジトリ名を入力して下さい';
+            return 'Please enter a repository name';
         }
         if (trimmed.length > 100) {
-            return 'リポジトリ名が長すぎます';
+            return 'Repository name is too long';
         }
         if (trimmed === '.' || trimmed === '..' || trimmed.startsWith('.') || trimmed.startsWith('-')) {
-            return 'そのリポジトリ名は使えません';
+            return 'That repository name cannot be used';
         }
         if (/[\/\\:*?"<>|\u0000-\u001f]/.test(trimmed)) {
-            return 'リポジトリ名に使えない文字が含まれています';
+            return 'Repository name contains invalid characters';
         }
         return null;
     }
@@ -242,9 +242,9 @@ export class GitInfo {
         const target = path.join(basepath, trimmed);
         try {
             await fs.access(target);
-            throw new Error('同名のリポジトリが既に存在します');
+            throw new Error('A repository with the same name already exists');
         } catch (error) {
-            if (error instanceof Error && error.message.includes('既に存在')) {
+            if (error instanceof Error && error.message.includes('already exists')) {
                 throw error;
             }
             // 存在しない場合はそのまま作成へ進む
@@ -478,7 +478,7 @@ export class GitInfo {
             // ローカル専用リポジトリでは push できない
             const remotes = await git.getRemotes();
             if (remotes.length === 0) {
-                throw new Error('リモートリポジトリが設定されていません（ローカル専用リポジトリ）');
+                throw new Error('No remote repository is configured (local-only repository)');
             }
 
             // upstream が無い場合は初回 push として -u を付ける
@@ -486,7 +486,7 @@ export class GitInfo {
             if (status.tracking == null) {
                 const branch = (await git.branch()).current || status.current;
                 if (!branch) {
-                    throw new Error('push するブランチがありません（先に commit して下さい）');
+                    throw new Error('No branch to push (please commit first)');
                 }
                 await git.push(['-u', 'origin', branch]);
             } else {
@@ -541,13 +541,13 @@ export class GitInfo {
             // ローカル専用リポジトリでは pull できない
             const remotes = await git.getRemotes();
             if (remotes.length === 0) {
-                throw new Error('リモートリポジトリが設定されていません（ローカル専用リポジトリ）');
+                throw new Error('No remote repository is configured (local-only repository)');
             }
 
             // upstream が無い場合は先に push が必要
             const status = await git.status();
             if (status.tracking == null) {
-                throw new Error('upstream が設定されていません。先に push して下さい（相手に履歴がある場合は clone を使って下さい）');
+                throw new Error('Upstream is not set. Please push first (if the remote already has history, use clone instead)');
             }
 
             // git pull を実行
@@ -729,10 +729,10 @@ export class GitInfo {
     static validateRemoteUrl( url: string ) : string | null {
         const trimmed = url.trim();
         if (trimmed.length === 0) {
-            return 'リモートURLを入力して下さい';
+            return 'Please enter a remote URL';
         }
         if (trimmed.startsWith('-') || /[\s\u0000-\u001f]/.test(trimmed)) {
-            return 'そのリモートURLは使えません';
+            return 'That remote URL cannot be used';
         }
         // https:// ssh:// git:// 形式、または git@github.com:user/repo.git 形式のみ許可
         if (/^(https?|ssh|git):\/\/[^\s]+$/.test(trimmed)) {
@@ -741,7 +741,7 @@ export class GitInfo {
         if (/^[\w.-]+@[\w.-]+:[^\s]+$/.test(trimmed)) {
             return null;
         }
-        return 'リモートURLの形式が正しくありません';
+        return 'Invalid remote URL format';
     }
 
     /*
@@ -760,7 +760,7 @@ export class GitInfo {
         const git: SimpleGit = simpleGit({ baseDir: this.baseDir() });
         const remotes = await git.getRemotes();
         if (remotes.length > 0) {
-            throw new Error('既にリモートが設定されています');
+            throw new Error('A remote is already configured');
         }
         await git.addRemote('origin', url.trim());
         if (sshkey != undefined) {
@@ -784,7 +784,7 @@ export class GitInfo {
         const git: SimpleGit = simpleGit({ baseDir: this.baseDir() });
         const remotes = await git.getRemotes();
         if (!remotes.some(remote => remote.name === 'origin')) {
-            throw new Error('リモートが設定されていません');
+            throw new Error('No remote is configured');
         }
         await git.remote(['set-url', 'origin', url.trim()]);
         if (sshkey != undefined && sshkey.length > 0) {
@@ -804,7 +804,7 @@ export class GitInfo {
         const git: SimpleGit = simpleGit({ baseDir: this.baseDir() });
         const remotes = await git.getRemotes();
         if (!remotes.some(remote => remote.name === 'origin')) {
-            throw new Error('リモートが設定されていません');
+            throw new Error('No remote is configured');
         }
         await git.removeRemote('origin');
         // upstream 設定が残っていれば解除する（無ければエラーになるので無視）

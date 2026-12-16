@@ -127,7 +127,7 @@ export class UserInfo {
         // 同名が既に登録されていたら作成しない
         const jsondata = await this.loadinfo();
         if (jsondata.repos.some(repo => repo.name === name.trim())) {
-            throw new Error('同名のリポジトリが既に存在します');
+            throw new Error('A repository with the same name already exists');
         }
 
         const result = await GitInfo.init( await this.gitBaseDir(), name, this.name, this.email);

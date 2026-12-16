@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { DefaultLogFields, DiffResult, DiffResultBinaryFile, DiffResultNameStatusFile, DiffResultTextFile } from 'simple-git';
 import { Repo } from '../models/gitinfo';
 import { CheckoutFileMode } from '@/hooks/handleGitCheckoutfile';
+import { useTranslations } from 'next-intl';
 
 /*
  * ログ処理
@@ -30,6 +31,7 @@ export function LogContents({
     handleGitCheckoutHashFile:(gitinfostr: string, mode: CheckoutFileMode, selectFilePath: string, hash?: string) => void;
 }) {
 
+    const t = useTranslations('log');
     //排他選択の為、選択行キーを確保
     const [selectedLogHash, setSelectedLogHash] = useState<string | undefined>(undefined);
 
@@ -51,15 +53,15 @@ export function LogContents({
         const after = (file as any).after;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const before = (file as any).before;
-        let status = '変更';
+        let status = t('statusModified');
         let color = 'text-yellow-400';
 
         if ( after === undefined || before === undefined ) {
-            status = '削除';
+            status = t('statusDeleted');
             color = 'text-red-400';
         } else
         if (after > 0 && before === 0) {
-            status = '新規';
+            status = t('statusNew');
             color = 'text-green-400';
         }
         return {status, color};
@@ -79,9 +81,9 @@ export function LogContents({
                 <table className="min-w-full border-collapse border border-gray-700">
                     <thead className="bg-gray-800">
                     <tr>
-                        <th className="px-4 py-2 text-left text-sm font-medium text-gray-300 border-b border-gray-600">名前</th>
-                        <th className="px-4 py-2 text-left text-sm font-medium text-gray-300 border-b border-gray-600">日付</th>
-                        <th className="px-4 py-2 text-left text-sm font-medium text-gray-300 border-b border-gray-600">コメント</th>
+                        <th className="px-4 py-2 text-left text-sm font-medium text-gray-300 border-b border-gray-600">{t('name')}</th>
+                        <th className="px-4 py-2 text-left text-sm font-medium text-gray-300 border-b border-gray-600">{t('date')}</th>
+                        <th className="px-4 py-2 text-left text-sm font-medium text-gray-300 border-b border-gray-600">{t('comment')}</th>
                     </tr>
                     </thead>
                     <tbody className="bg-gray-900">
@@ -109,7 +111,7 @@ export function LogContents({
                                                         </td>
                                                         <td className="px-1 py-1 border-gray-700 text-left text-sm">
                                                             <button
-                                                            disabled={loading || status === '新規'}
+                                                            disabled={loading || status === t('statusNew')}
                                                             onClick={() => {
                                                                 handleGitCheckoutHashFile( selectRepo, 'hash' , file.file, log.hash+"^");
                                                                 setLoglist( undefined );
@@ -118,7 +120,7 @@ export function LogContents({
                                                             }}
                                                             className="px-1 py-1 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-500 disabled:cursor-not-allowed transition-colors"
                                                             >
-                                                                戻す
+                                                                {t('restore')}
                                                             </button>                                                            
                                                         </td>
                                                         <td className="px-1 py-1 border-gray-700 text-right text-sm">

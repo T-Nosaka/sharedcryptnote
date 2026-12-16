@@ -1,0 +1,101 @@
+{
+  "common": {
+    "signInWithGoogle": "Sign in with Google",
+    "signOut": "exit",
+    "loading": "Loading...",
+    "language": "Language"
+  },
+  "messages": {
+    "saved": "Saved.",
+    "editCancelled": "Edit cancelled.",
+    "reset": "Reset.",
+    "rebased": "Rebased.",
+    "committed": "Committed.",
+    "pushed": "Pushed.",
+    "pulled": "Pulled.",
+    "created": "Created.",
+    "encrypted": "Encrypted.",
+    "decrypted": "Decrypted.",
+    "deleted": "Deleted.",
+    "restored": "Restored.",
+    "checkedOut": "Checked out.",
+    "notEditable": "Error: {ext} files cannot be edited."
+  },
+  "confirm": {
+    "discardEdit": "Discard your edits?",
+    "deleteFile": "Delete '{name}'?",
+    "restoreFile": "Restore '{name}'?",
+    "discardChanges": "Discard all changes?",
+    "deleteRepo": "Delete '{name}'?",
+    "deleteRemote": "Remove the remote and return to local-only?"
+  },
+  "fileEdit": {
+    "placeholder": "Enter file contents..."
+  },
+  "fileList": {
+    "encoding": "📝Select encoding:",
+    "searchPlaceholder": "🔍Search file names",
+    "searchTitle": "Search file names",
+    "passwordPlaceholder": "🗝️Enter password",
+    "historyTitle": "History of {name}",
+    "enterPassword": "Please enter the password",
+    "decryptTitle": "Decrypt {name}",
+    "encryptTitle": "Encrypt {name}",
+    "restoreTitle": "Restore {name}",
+    "updateToMineTitle": "Update {name} to my version",
+    "updateToTheirsTitle": "Update {name} to their version",
+    "deleteTitle": "Delete {name}",
+    "newPlaceholder": "New file / folder",
+    "createFileTitle": "Create {name}.txt",
+    "createFolderTitle": "Create folder {name}"
+  },
+  "repoSection": {
+    "title": "Repository",
+    "empty": "Clone a Git repository, or create a local one.",
+    "deleteTitle": "Delete {name}",
+    "cloneUrlPlaceholder": "Enter the Git repository URL",
+    "repoNamePlaceholder": "Enter a repository name",
+    "sshKeyPlaceholder": "SSH key if needed (multiple lines OK)",
+    "cloning": "Cloning...",
+    "clone": "Clone",
+    "localCreate": "Create local repository",
+    "localNote": "Creates a repository managed only on this server, without an external remote. Data is stored only in the server volume, so separate backups are needed.",
+    "creating": "Creating...",
+    "create": "Create"
+  },
+  "repoState": {
+    "branch": "Branch: {branch}",
+    "syncStatus": "Sync: ",
+    "ahead": "{count} ahead ",
+    "behind": "{count} behind",
+    "synced": "Synced",
+    "notPushed": "Not pushed yet",
+    "localOnly": "Local only",
+    "remote": "Remote: {url}",
+    "changedFiles": "Changed: {count} file(s)",
+    "commitPlaceholder": "Commit message",
+    "resolve": "Resolve",
+    "restore": "Restore",
+    "save": "Save",
+    "history": "History",
+    "remoteSettings": "Remote settings",
+    "remoteAdd": "Add remote",
+    "remoteUrlPlaceholder": "Enter the remote repository URL",
+    "sshKeyChangePlaceholder": "Enter only to change the SSH key (multiple lines OK)",
+    "sshKeyPlaceholder": "SSH key if needed (multiple lines OK)",
+    "emptyRemoteNote": "The remote is assumed to be empty. To connect to a repository that already has history, use clone instead of this repository. After adding, push sends the first copy.",
+    "update": "Update",
+    "delete": "Delete",
+    "add": "Add"
+  },
+  "log": {
+    "statusModified": "Modified",
+    "statusDeleted": "Deleted",
+    "statusNew": "New",
+    "name": "Name",
+    "date": "Date",
+    "comment": "Comment",
+    "restore": "Restore",
+    "restoreToDate": "Restore to {date}"
+  }
+}

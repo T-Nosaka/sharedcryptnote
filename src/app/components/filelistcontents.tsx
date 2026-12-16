@@ -8,6 +8,7 @@ import { CheckoutFileMode } from '@/hooks/handleGitCheckoutfile';
 import FileLogModal from './filelogmodal'; // モーダルコンポーネントをインポート
 import { DefaultLogFields } from 'simple-git';
 import { useHandleGitFileLog } from '@/hooks/handleGitLog';
+import { useTranslations } from 'next-intl';
 
 
 /*
@@ -69,6 +70,7 @@ export function FileListContents({
   handleRepoFilesearchlist:(gitinfostr:string ,path :string , keyword :string) => void;
 })
  {
+  const t = useTranslations('fileList');
   const [isModalOpen, setModalOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState('');
   const [loglist, setLoglist] = useState<ReadonlyArray<DefaultLogFields>|undefined>(undefined);
@@ -147,7 +149,7 @@ export function FileListContents({
 
           {/* 文字コード選択ドロップダウン */}
           <label htmlFor="encoding-select" className="block text-sm font-medium text-gray-400 mb-1">
-          📝文字コードを選択:
+          {t('encoding')}
           </label>
           <select
           id="encoding-select"
@@ -167,13 +169,13 @@ export function FileListContents({
               type="text"
               value={searchKeyword}
               onChange={(e) => setSearchKeyword(e.target.value)}
-              placeholder="🔍ファイル名検索"
+              placeholder={t('searchPlaceholder')}
               className="flex-grow p-2 border border-gray-600 rounded-md bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
             <button
               onClick={() => {handleRepoFilesearchlist(selectRepo, currentPath, searchKeyword); setSearchmode(true);}}
               disabled={loading || searchKeyword.length === 0}
-              title="ファイル名を検索"
+              title={t('searchTitle')}
               className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 flex-shrink-0 disabled:bg-gray-500 disabled:cursor-not-allowed transition-colors"
             >
               🔍
@@ -187,7 +189,7 @@ export function FileListContents({
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="🗝️パスワードを入力"
+              placeholder={t('passwordPlaceholder')}
               className="w-full p-2 border border-gray-600 rounded-md bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
               disabled={loading}
             />
@@ -238,7 +240,7 @@ export function FileListContents({
                               className="text-blue-400 hover:text-blue-600 justify-end"
                               disabled={loading}
                               onClick={() => handleGitFileLog( selectRepo, currentPath, entry.name)}
-                              title={`${entry.name}の履歴`}
+                              title={t('historyTitle', { name: entry.name })}
                             >
                               🕒
                             </button>
@@ -248,7 +250,7 @@ export function FileListContents({
                               isChiFile(entry) ? (
                           <button className="ml-1 text-yellow-400 disabled:bg-gray-700 justify-end" 
                                   disabled={loading || password.length < getPasswordMinLength()}
-                                  title={ password.length < getPasswordMinLength() ? "パスワードを入力して下さい":`${entry.name}を復号化`}
+                                  title={ password.length < getPasswordMinLength() ? t('enterPassword') : t('decryptTitle', { name: entry.name })}
                                   onClick={() => {
                                       handleDecrypt( selectRepo,currentPath,entry.name,password);
                                       setSearchmode(false);
@@ -258,7 +260,7 @@ export function FileListContents({
                           </button>):(
                           <button className="ml-2 text-yellow-400 disabled:bg-gray-700 justify-end" 
                                   disabled={loading || password.length < getPasswordMinLength()}
-                                  title={ password.length < getPasswordMinLength() ? "パスワードを入力して下さい":`${entry.name}を暗号化`}
+                                  title={ password.length < getPasswordMinLength() ? t('enterPassword') : t('encryptTitle', { name: entry.name })}
                                   onClick={() =>{
                                       handleEncrypt( selectRepo,currentPath,entry.name,password);
                                       setSearchmode(false);
@@ -270,7 +272,7 @@ export function FileListContents({
                           { handleIsModify(gitStatusList,entry) ? (
                               <button className="ml-1 text-yellow-400 disabled:bg-gray-700 justify-end" 
                                   disabled={loading}
-                                  title={ `${entry.name}を戻す`}
+                                  title={t('restoreTitle', { name: entry.name })}
                                   onClick={() => {
                                       handleFileReset( selectRepo,currentPath,entry.name);
                                       setSearchmode(false);
@@ -285,7 +287,7 @@ export function FileListContents({
                               <div>
                               <button className="ml-1 text-yellow-400 disabled:bg-gray-700 justify-end" 
                                       disabled={loading }
-                                      title={ `${entry.name}を自分のファイルに更新`}
+                                      title={t('updateToMineTitle', { name: entry.name })}
                                       onClick={() => {
                                           handleGitCheckoutFile( selectRepo, 'theirs' , currentPath,entry.name);
                                           setSearchmode(false);
@@ -295,7 +297,7 @@ export function FileListContents({
                               </button>
                               <button className="ml-1 text-yellow-400 disabled:bg-gray-700 justify-end" 
                                       disabled={loading }
-                                      title={ `${entry.name}を相手のファイルに更新`}
+                                      title={t('updateToTheirsTitle', { name: entry.name })}
                                       onClick={() => {
                                           handleGitCheckoutFile( selectRepo, 'ours' , currentPath,entry.name);
                                           setSearchmode(false);
@@ -314,7 +316,7 @@ export function FileListContents({
                                 setSearchmode(false);
                                 setFilesearchList([]);
                               }}
-                              title={`${entry.name}を削除`}
+                              title={t('deleteTitle', { name: entry.name })}
                           >
                               🗑️
                           </button>
@@ -377,7 +379,7 @@ export function FileListContents({
                                   className="text-blue-400 hover:text-blue-600 justify-end"
                                   disabled={loading}
                                   onClick={() => handleGitFileLog( selectRepo, currentPath, entry.name)}
-                                  title={`${entry.name}の履歴`}
+                                  title={t('historyTitle', { name: entry.name })}
                                 >
                                   🕒
                                 </button>
@@ -387,7 +389,7 @@ export function FileListContents({
                                   isChiFile(entry) ? (
                               <button className="ml-1 text-yellow-400 disabled:bg-gray-700 justify-end" 
                                       disabled={loading || password.length < getPasswordMinLength()}
-                                      title={ password.length < getPasswordMinLength() ? "パスワードを入力して下さい":`${entry.name}を復号化`}
+                                      title={ password.length < getPasswordMinLength() ? t('enterPassword') : t('decryptTitle', { name: entry.name })}
                                       onClick={() => {
                                           handleDecrypt( selectRepo,currentPath,entry.name,password);
                                           }}>
@@ -395,7 +397,7 @@ export function FileListContents({
                               </button>):(
                               <button className="ml-2 text-yellow-400 disabled:bg-gray-700 justify-end" 
                                       disabled={loading || password.length < getPasswordMinLength()}
-                                      title={ password.length < getPasswordMinLength() ? "パスワードを入力して下さい":`${entry.name}を暗号化`}
+                                      title={ password.length < getPasswordMinLength() ? t('enterPassword') : t('encryptTitle', { name: entry.name })}
                                       onClick={() =>{
                                           handleEncrypt( selectRepo,currentPath,entry.name,password);
                                           }}>
@@ -405,7 +407,7 @@ export function FileListContents({
                               { handleIsModify(gitStatusList,entry) ? (
                                   <button className="ml-1 text-yellow-400 disabled:bg-gray-700 justify-end" 
                                       disabled={loading}
-                                      title={ `${entry.name}を戻す`}
+                                      title={t('restoreTitle', { name: entry.name })}
                                       onClick={() => {
                                           handleFileReset( selectRepo,currentPath,entry.name);
                                           }}>
@@ -418,7 +420,7 @@ export function FileListContents({
                                   <div>
                                   <button className="ml-1 text-yellow-400 disabled:bg-gray-700 justify-end" 
                                           disabled={loading }
-                                          title={ `${entry.name}を自分のファイルに更新`}
+                                          title={t('updateToMineTitle', { name: entry.name })}
                                           onClick={() => {
                                               handleGitCheckoutFile( selectRepo, 'theirs' , currentPath,entry.name);
                                               }}>
@@ -426,7 +428,7 @@ export function FileListContents({
                                   </button>
                                   <button className="ml-1 text-yellow-400 disabled:bg-gray-700 justify-end" 
                                           disabled={loading }
-                                          title={ `${entry.name}を相手のファイルに更新`}
+                                          title={t('updateToTheirsTitle', { name: entry.name })}
                                           onClick={() => {
                                               handleGitCheckoutFile( selectRepo, 'ours' , currentPath,entry.name);
                                               }}>
@@ -439,7 +441,7 @@ export function FileListContents({
                                   className="text-red-500 hover:text-red-700 justify-end"
                                   disabled={loading}
                                   onClick={() => handleFileDelete(selectRepo, currentPath, entry.name)}
-                                  title={`${entry.name}を削除`}
+                                  title={t('deleteTitle', { name: entry.name })}
                               >
                                   🗑️
                               </button>
@@ -459,13 +461,13 @@ export function FileListContents({
                   type="text"
                   value={newFileName}
                   onChange={(e) => setNewFileName(e.target.value)}
-                  placeholder="新規ファイル・フォルダ"
+                  placeholder={t('newPlaceholder')}
                   className="flex-grow p-2 border border-gray-600 rounded-md bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                   <button
                   onClick={() => handleNewFile( selectRepo, currentPath, newFileName, "file" )}
                   disabled={loading || newFileName.length == 0 }
-                  title={`${newFileName}.txt ファイルを作成`}
+                  title={t('createFileTitle', { name: newFileName })}
                   className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 flex-shrink-0 disabled:bg-gray-500 disabled:cursor-not-allowed transition-colors"
                   >
                   +📄
@@ -473,7 +475,7 @@ export function FileListContents({
                   <button
                   onClick={() => handleNewFile( selectRepo, currentPath, newFileName, "folder" )}
                   disabled={loading || newFileName.length == 0 }
-                  title={`${newFileName} フォルダを作成`}
+                  title={t('createFolderTitle', { name: newFileName })}
                   className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 flex-shrink-0 disabled:bg-gray-500 disabled:cursor-not-allowed transition-colors"
                   >
                   +📁

@@ -1,0 +1,101 @@
+{
+  "common": {
+    "signInWithGoogle": "Googleでサインイン",
+    "signOut": "exit",
+    "loading": "Loading...",
+    "language": "言語"
+  },
+  "messages": {
+    "saved": "保存しました。",
+    "editCancelled": "編集をキャンセルしました。",
+    "reset": "リセットしました。",
+    "rebased": "リベースしました。",
+    "committed": "コミットしました。",
+    "pushed": "プッシュしました。",
+    "pulled": "プルしました。",
+    "created": "新規作成しました。",
+    "encrypted": "暗号化しました。",
+    "decrypted": "復号化しました。",
+    "deleted": "削除しました。",
+    "restored": "戻しました。",
+    "checkedOut": "checkoutしました。",
+    "notEditable": "Error: {ext} ファイルは編集できません。"
+  },
+  "confirm": {
+    "discardEdit": "編集を破棄しますか？",
+    "deleteFile": "'{name}' を削除しますか？",
+    "restoreFile": "'{name}' を戻しますか？",
+    "discardChanges": "変更を破棄しますか？",
+    "deleteRepo": "'{name}' を削除しますか？",
+    "deleteRemote": "リモートを削除してローカル専用に戻しますか？"
+  },
+  "fileEdit": {
+    "placeholder": "ファイルの内容を入力..."
+  },
+  "fileList": {
+    "encoding": "📝文字コードを選択:",
+    "searchPlaceholder": "🔍ファイル名検索",
+    "searchTitle": "ファイル名を検索",
+    "passwordPlaceholder": "🗝️パスワードを入力",
+    "historyTitle": "{name}の履歴",
+    "enterPassword": "パスワードを入力して下さい",
+    "decryptTitle": "{name}を復号化",
+    "encryptTitle": "{name}を暗号化",
+    "restoreTitle": "{name}を戻す",
+    "updateToMineTitle": "{name}を自分のファイルに更新",
+    "updateToTheirsTitle": "{name}を相手のファイルに更新",
+    "deleteTitle": "{name}を削除",
+    "newPlaceholder": "新規ファイル・フォルダ",
+    "createFileTitle": "{name}.txt ファイルを作成",
+    "createFolderTitle": "{name} フォルダを作成"
+  },
+  "repoSection": {
+    "title": "Repository",
+    "empty": "Git Clone するか、ローカルで新規作成して下さい",
+    "deleteTitle": "{name}を削除",
+    "cloneUrlPlaceholder": "GitリポジリのURLを入力",
+    "repoNamePlaceholder": "リポジリ名を入力",
+    "sshKeyPlaceholder": "必要な場合、SSHキーを入力（複数行可）",
+    "cloning": "Cloning...",
+    "clone": "Clone",
+    "localCreate": "ローカル新規作成",
+    "localNote": "外部リポジトリを使わず、このサーバー内だけで管理するリポジトリを作成します。データはサーバーのボリュームにのみ保存されるため、バックアップは別途必要です。",
+    "creating": "Creating...",
+    "create": "新規作成"
+  },
+  "repoState": {
+    "branch": "ブランチ: {branch}",
+    "syncStatus": "同期状況: ",
+    "ahead": "{count}進み ",
+    "behind": "{count}遅れ",
+    "synced": "同期済み",
+    "notPushed": "未push",
+    "localOnly": "ローカル専用",
+    "remote": "リモート: {url}",
+    "changedFiles": "変更:{count}ファイル",
+    "commitPlaceholder": "commitメッセージ",
+    "resolve": "解決",
+    "restore": "戻す",
+    "save": "保存",
+    "history": "変更履歴",
+    "remoteSettings": "リモート設定",
+    "remoteAdd": "リモート追加",
+    "remoteUrlPlaceholder": "リモートリポジトリのURLを入力",
+    "sshKeyChangePlaceholder": "SSHキーを変更する場合のみ入力（複数行可）",
+    "sshKeyPlaceholder": "必要な場合、SSHキーを入力（複数行可）",
+    "emptyRemoteNote": "相手は空のリポジトリを前提にしています。既に履歴があるリポジトリへつなぐ場合は、このリポジトリではなく clone を使って下さい。追加後は push で初回送信できます。",
+    "update": "修正",
+    "delete": "削除",
+    "add": "追加"
+  },
+  "log": {
+    "statusModified": "変更",
+    "statusDeleted": "削除",
+    "statusNew": "新規",
+    "name": "名前",
+    "date": "日付",
+    "comment": "コメント",
+    "restore": "戻す",
+    "restoreToDate": "{date}に戻す"
+  }
+}

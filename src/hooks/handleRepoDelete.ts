@@ -1,4 +1,6 @@
 
+import { useTranslations } from 'next-intl';
+
 /*
  * Repo delete
  */
@@ -7,8 +9,9 @@ export function useHandleRepoDelete(
     setMessage: (str: string) => void,
     callback?: () => void
 ) {
+  const t = useTranslations('confirm');
   return async (reponame: string) => {
-    if (!window.confirm(`'${reponame}' を削除しますか？`)) {
+    if (!window.confirm(t('deleteRepo', { name: reponame }))) {
       return;
     }
 

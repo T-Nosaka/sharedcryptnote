@@ -3,6 +3,7 @@ import React from 'react';
 import './filelogmodal.css';
 import { DefaultLogFields } from 'simple-git';
 import { CheckoutFileMode } from '@/hooks/handleGitCheckoutfile';
+import { useTranslations } from 'next-intl';
 
 interface FileLogModalProps {
   selectRepo: string;
@@ -14,6 +15,7 @@ interface FileLogModalProps {
 }
 
 const FileLogModal: React.FC<FileLogModalProps> = ({ selectRepo,isOpen, onClose, fileName, loglist, handleGitCheckoutHashFile }) => {
+  const t = useTranslations('log');
   if (!isOpen) {
     return null;
   }
@@ -43,7 +45,7 @@ const FileLogModal: React.FC<FileLogModalProps> = ({ selectRepo,isOpen, onClose,
                 className="px-1 py-1 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-500 disabled:cursor-not-allowed transition-colors"
                 onClick={() => {handleGitCheckoutHashFile( selectRepo, 'hash' , fileName, log.hash+"^");onClose();}}
                 >
-                    {new Date(log.date).toLocaleDateString()}に戻す
+                    {t('restoreToDate', { date: new Date(log.date).toLocaleDateString() })}
                 </button>                
               </p>
 

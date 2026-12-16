@@ -1,12 +1,14 @@
 import path from "path";
+import { useTranslations } from 'next-intl';
 
 export const useHandleFileReset = (
   setMessage: (message: string) => void,
   setLoading: (loading: boolean) => void,
   callback?: () => void
 ) => {
+  const t = useTranslations('confirm');
   const handleFileDelete = async (gitinfostr: string, currentPath: string, fileName: string) => {
-    if (!window.confirm(`'${fileName}' を戻しますか？`)) {
+    if (!window.confirm(t('restoreFile', { name: fileName }))) {
       return;
     }
 

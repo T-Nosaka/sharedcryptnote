@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Image from 'next/image';
+import { LanguageSwitcher } from './languageswitcher';
 
 /*
  * ヘッダ・フッタを分離
@@ -11,6 +12,9 @@ export function AppContents({children}: Readonly<{children: React.ReactNode}>) {
       <div className="flex items-center">
         <Image src="/icon.png" alt="icon" width={48} height={48} className="mb-8 ml-4" />
         <h1 className="text-4xl font-bold mb-8 text-blue-400">shared crypt note</h1>
+      </div>
+      <div className="flex justify-end w-full mb-4" style={{maxWidth:600}}>
+        <LanguageSwitcher />
       </div>
 
       {children}

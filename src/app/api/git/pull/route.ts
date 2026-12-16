@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
     // コンフリクトエラーかどうかを判定
     if (message.includes('reconcile divergent') ) {
       return NextResponse.json({ 
-        error: 'コンフリクトが発生しました。ローカルの変更を「戻す」ボタンでリセットしてください。',
+        error: 'A conflict occurred. Please reset local changes with the Restore button.',
         code: 'PULL_CONFLICT' 
       }, { status: 409 }); // 409 Conflict
     }

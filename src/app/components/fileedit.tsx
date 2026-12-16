@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 
 import { Repo } from '../models/gitinfo';
+import { useTranslations } from 'next-intl';
 
 /*
  * ファイル編集
@@ -33,6 +34,8 @@ export function FileEditContents({
   handleCancelEdit: () => void;
 })
  {
+    const t = useTranslations('fileEdit');
+    const tConfirm = useTranslations('confirm');
     const [isDirty, setIsDirty] = useState(false);
 
     const [prevEditingFilePath, setPrevEditingFilePath] = useState(editingFilePath);
@@ -52,7 +55,7 @@ export function FileEditContents({
     }
     const onCancel = () => {
         if (isDirty) {
-          if (!window.confirm(`編集を破棄しますか？`)) {
+          if (!window.confirm(tConfirm('discardEdit'))) {
             return;
           }
         }
@@ -101,7 +104,7 @@ export function FileEditContents({
             className="w-full h-80 p-0 border border-gray-600 rounded-md bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm"
             value={selectedFileContent}
             onChange={handleContentChange}
-            placeholder="ファイルの内容を入力..."
+            placeholder={t('placeholder')}
             ></textarea>
         </div>
     </div>

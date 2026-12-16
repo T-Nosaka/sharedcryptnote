@@ -1,12 +1,14 @@
 import path from "path";
+import { useTranslations } from 'next-intl';
 
 export const useHandleFileDelete = (
   setMessage: (message: string) => void,
   setLoading: (loading: boolean) => void,
   callback?: () => void
 ) => {
+  const t = useTranslations('confirm');
   return async (gitinfostr: string, currentPath: string, fileName: string) => {
-    if (!window.confirm(`'${fileName}' を削除しますか？`)) {
+    if (!window.confirm(t('deleteFile', { name: fileName }))) {
       return;
     }
 
