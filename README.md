@@ -226,6 +226,9 @@ redirect URI.
 
 ### Fly.io
 
+Either deploy from GitHub in the Fly.io dashboard (it reads `fly.toml`
+and creates the `git_repos` volume automatically), or use flyctl:
+
 ```sh
 fly launch --copy-config --no-deploy   # pick an app name and region
 fly volumes create git_repos --size 1
@@ -234,6 +237,8 @@ fly secrets set NEXTAUTH_SECRET=$(openssl rand -hex 32) \
   NEXTAUTH_URL=https://<your-app>.fly.dev
 fly deploy
 ```
+
+Set the `PORT` secret to `8080` when using the dashboard GitHub deploy.
 
 ### Railway
 
