@@ -214,6 +214,37 @@ browser language (Japanese -> `ja`, anything else -> `en`). Message catalogs
 live in `messages/ja.json` and `messages/en.json`; add a locale by adding a
 catalog and extending `src/i18n/config.ts`.
 
+## Deploy without your own server (Fly.io / Railway)
+
+`Dockerfile.deploy` is a production image for container platforms; all
+configuration comes from environment variables (see `env.sample`), and
+repository data must live on a persistent volume mounted at `/git-repos`.
+
+Before deploying, create a Google OAuth client (Web application) in Google
+Cloud Console and add `<your-url>/api/auth/callback/google` as an authorized
+redirect URI.
+
+### Fly.io
+
+```sh
+fly launch --copy-config --no-deploy   # pick an app name and region
+fly volumes create git_repos --size 1
+fly secrets set NEXTAUTH_SECRET=$(openssl rand -hex 32) \
+  GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... \
+  NEXTAUTH_URL=https://<your-app>.fly.dev
+fly deploy
+```
+
+### Railway
+
+Create a project from this GitHub repository (Railway reads `railway.json`
+and builds `Dockerfile.deploy`), add a volume mounted at `/git-repos`, set
+the same environment variables, and generate a domain. Set `NEXTAUTH_URL`
+to that domain.
+
+Optionally set `ALLOWUSERS` to a comma-separated list of Google account
+emails to restrict who can sign in.
+
 ## Docker
 
 It's easy to build with Docker.
