@@ -25,7 +25,6 @@ COPY --from=build /app/messages ./messages
 COPY --from=build /app/next.config.ts ./next.config.ts
 # Repository data lives here; mount a persistent volume at /git-repos.
 RUN mkdir -p /git-repos
-VOLUME ["/git-repos"]
 EXPOSE 3000
 # Platforms inject PORT; default to 3000 for plain Docker use.
 CMD ["sh", "-c", "npx next start -p ${PORT:-3000}"]
