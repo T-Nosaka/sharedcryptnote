@@ -240,10 +240,13 @@ fly deploy
 Create a project from this GitHub repository (Railway reads `railway.json`
 and builds `Dockerfile.deploy`), add a volume mounted at `/git-repos`, set
 the same environment variables, and generate a domain. Set `NEXTAUTH_URL`
-to that domain.
+to that domain. Railway injects `PORT=8080`, so set the domain target port
+to 8080 (the app listens on `$PORT`).
 
-Optionally set `ALLOWUSERS` to a comma-separated list of Google account
-emails to restrict who can sign in.
+Optionally set `ALLOWUSERSENV` to a comma-separated list of Google account
+emails (or a JSON array) to restrict who can sign in. No file is needed
+on deploy platforms. (`ALLOWUSERS` remains the JSON file path variant for
+self-hosting; `ALLOWUSERSENV` takes precedence.)
 
 ## Docker
 
