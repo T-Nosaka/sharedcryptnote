@@ -3,7 +3,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import SessionProvider from './SessionProvider';
 import { NextIntlClientProvider } from 'next-intl';
-import { getLocale, getMessages } from 'next-intl/server';
+import { getLocale, getMessages, getTranslations } from 'next-intl/server';
+import { isDemoMode } from './lib/demo';
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -27,12 +28,19 @@ export default async function RootLayout({
 }>) {
   const locale = await getLocale();
   const messages = await getMessages();
+  const demo = isDemoMode();
+  const t = demo ? await getTranslations('common') : null;
   return (
     <html lang={locale}>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <NextIntlClientProvider locale={locale} messages={messages}>
+          {demo && t && (
+            <div style={{ background: '#7c2d12', color: '#fff', textAlign: 'center', padding: '8px 16px', fontSize: 14 }}>
+              {t('demoBanner')}
+            </div>
+          )}
           <SessionProvider>{children}</SessionProvider>
         </NextIntlClientProvider>
       </body>

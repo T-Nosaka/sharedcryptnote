@@ -3,7 +3,8 @@
     "signInWithGoogle": "Googleでサインイン",
     "signOut": "exit",
     "loading": "Loading...",
-    "language": "言語"
+    "language": "言語",
+    "demoBanner": "デモ用インスタンスです。データは定期的に削除されます。SSH鍵の登録は自己責任でお願いします。"
   },
   "messages": {
     "saved": "保存しました。",

@@ -3,7 +3,8 @@
     "signInWithGoogle": "Sign in with Google",
     "signOut": "exit",
     "loading": "Loading...",
-    "language": "Language"
+    "language": "Language",
+    "demoBanner": "This is a demo instance. Data is wiped periodically. Register SSH keys at your own risk."
   },
   "messages": {
     "saved": "Saved.",

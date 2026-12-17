@@ -6,6 +6,14 @@ https://play.google.com/store/apps/details?id=org.dwmedia.sharedkeymemo
 
 ![](./screenshot1.png)
 
+## Live Demo
+
+Try it without deploying anything: https://sharedcryptnote-production.up.railway.app/
+
+This is a public demo instance. All data is wiped periodically, so do not
+store anything important there. Register SSH keys at your own risk.
+For real use, deploy your own instance (see below).
+
 ## Key Features
 Strong Encryption
 
@@ -247,6 +255,11 @@ and builds `Dockerfile.deploy`), add a volume mounted at `/git-repos`, set
 the same environment variables, and generate a domain. Set `NEXTAUTH_URL`
 to that domain. Railway injects `PORT=8080`, so set the domain target port
 to 8080 (the app listens on `$PORT`).
+
+For a public demo instance, set `DEMO_MODE=1`: a banner warns visitors
+and all user data under `/git-repos` is wiped every
+`DEMO_WIPE_INTERVAL_HOURS` hours (default 24). Never enable this on a
+production instance.
 
 Optionally set `ALLOWUSERSENV` to a comma-separated list of Google account
 emails (or a JSON array) to restrict who can sign in. No file is needed
